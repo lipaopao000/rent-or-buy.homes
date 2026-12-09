@@ -252,7 +252,7 @@ export default function DebugPanel() {
                     <>
                       <div className="flex justify-between">
                         <span>Cumulative Cash Outflow:</span>
-                        <span className="font-medium">-{formatCurrency(selectedYearData.buy.cumulativeCashOutflow)}</span>
+                        <span className="font-medium">{formatCurrency(-selectedYearData.buy.cumulativeCashOutflow)}</span>
                       </div>
                       <div className="flex justify-between border-t pt-1 mt-1">
                         <span className="font-semibold">Net Gain / Loss (Paper):</span>
@@ -327,7 +327,7 @@ export default function DebugPanel() {
                   {!state.appSettings.includeOpportunityCost && (
                     <div className="flex justify-between">
                       <span>Cumulative Cash Outflow:</span>
-                      <span className="font-medium">-{formatCurrency(selectedYearData.buy.cumulativeCashOutflow)}</span>
+                      <span className="font-medium">{formatCurrency(-selectedYearData.buy.cumulativeCashOutflow)}</span>
                     </div>
                   )}
                   <div className="flex justify-between border-t pt-1 mt-1">

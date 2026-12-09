@@ -190,10 +190,12 @@ export default function CalculationMethodologyModal({ isOpen, onClose }: Calcula
                 <span className="text-green-500 mt-0.5">✓</span>
                 <span>{t('hero.methodology.whatsIncluded.items.capitalGains')}</span>
               </li>
-              <li className="flex items-start gap-2">
-                <span className="text-green-500 mt-0.5">✓</span>
-                <span>{t('hero.methodology.whatsIncluded.items.sellingCosts')}</span>
-              </li>
+              {includeOpportunityCost && (
+                <li className="flex items-start gap-2">
+                  <span className="text-green-500 mt-0.5">✓</span>
+                  <span>{t('hero.methodology.whatsIncluded.items.sellingCosts')}</span>
+                </li>
+              )}
             </ul>
           </div>
 
