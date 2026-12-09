@@ -9,44 +9,72 @@ export type InputValidationConfig<T> = {
 };
 
 export const formatNumberWithCommas = (value: number): string => {
-  return new Intl.NumberFormat("en-US").format(value);
+  return new Intl.NumberFormat("zh-CN").format(value);
 };
 
 export const parseFormattedNumber = (value: string): number => {
   return Number(value.replace(/,/g, ""));
 };
 
-export const formatCurrency = (value: number): string => {
-  // For large numbers, use abbreviated formats (K, M, B)
-  if (Math.abs(value) >= 1000000000) {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 1,
-    }).format(value / 1000000000) + "B";
-  } else if (Math.abs(value) >= 1000000) {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(value / 1000000) + "M";
-  } else if (Math.abs(value) >= 10000) {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(value / 1000) + "K";
-  } else {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(value);
+export const formatExactCurrency = (value: number): string => {
+  const sign = value < 0 ? "-" : "";
+  const abs = Math.abs(value);
+  return `${sign}¥${Math.round(abs).toLocaleString("zh-CN")}`;
+};
+
+export const formatCurrency = (value: number, language: string = "zh"): string => {
+  const sign = value < 0 ? "-" : "";
+  const abs = Math.abs(value);
+
+  if (language.startsWith("zh")) {
+    if (abs >= 1e8) {
+      const yi = (abs / 1e8).toFixed(2).replace(/\.?0+$/, "");
+      return `${sign}¥${yi}亿`;
+    }
+    if (abs >= 1e4) {
+      const wanValue = abs / 1e4;
+      const wan =
+        wanValue >= 100
+          ? Math.round(wanValue).toString()
+          : wanValue.toFixed(1).replace(/\.0$/, "");
+      return `${sign}¥${wan}万`;
+    }
+    return `${sign}¥${Math.round(abs).toLocaleString("zh-CN")}`;
   }
+
+  if (abs >= 1e9) {
+    return `${sign}¥${(abs / 1e9).toFixed(1)}B`;
+  }
+  if (abs >= 1e6) {
+    return `${sign}¥${(abs / 1e6).toFixed(2)}M`;
+  }
+  if (abs >= 1e4) {
+    return `${sign}¥${Math.round(abs / 1e3)}K`;
+  }
+  return `${sign}¥${Math.round(abs).toLocaleString("en-US")}`;
+};
+
+export const formatSliderCurrency = (value: number, language: string = "zh"): string => {
+  const sign = value < 0 ? "-" : "";
+  const abs = Math.abs(value);
+
+  if (language.startsWith("zh")) {
+    if (abs >= 1e8) {
+      return `${sign}¥${(abs / 1e8).toFixed(1).replace(/\.0$/, "")}亿`;
+    }
+    if (abs >= 1e4) {
+      return `${sign}¥${Math.round(abs / 1e4)}万`;
+    }
+    return `${sign}¥${Math.round(abs).toLocaleString("zh-CN")}`;
+  }
+
+  if (abs >= 1e6) {
+    return `${sign}¥${(abs / 1e6).toFixed(1).replace(/\.0$/, "")}M`;
+  }
+  if (abs >= 1e3) {
+    return `${sign}¥${Math.round(abs / 1e3)}K`;
+  }
+  return `${sign}¥${Math.round(abs)}`;
 };
 
 export const formatPercentage = (value: number): string => {
@@ -54,7 +82,7 @@ export const formatPercentage = (value: number): string => {
 };
 
 export const formatNumber = (value: number): string => {
-  return new Intl.NumberFormat("en-US").format(value);
+  return new Intl.NumberFormat("zh-CN").format(value);
 };
 
 export function useInputHandlers<T extends Record<string, unknown>>(
@@ -92,7 +120,7 @@ export function useInputHandlers<T extends Record<string, unknown>>(
   ) => {
     setInputValues((prev) => ({ ...prev, [field as string]: value }));
 
-    if (value !== "" && !isNaN(Number(value))) {
+    if (value !== "" && value !== "-" && !isNaN(Number(value))) {
       const numValue = parser(value);
       if (!isNaN(numValue as number)) {
         const validatedValue = validateInput(field, numValue as number);
@@ -106,7 +134,7 @@ export function useInputHandlers<T extends Record<string, unknown>>(
     parser: (val: string) => T[K]
   ) => {
     const localValue = inputValues[field as string];
-    if (localValue === "" || isNaN(Number(localValue))) {
+    if (localValue === "" || localValue === "-" || isNaN(Number(localValue))) {
       setInputValues((prev) => {
         const newState = { ...prev };
         delete newState[field as string];

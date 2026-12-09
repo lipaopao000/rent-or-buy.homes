@@ -9,12 +9,12 @@ export default function Footer() {
       <div className="mt-2 text-center text-2xs text-gray-400">
         <span>{t("footer.dataCreditsPrefix")}</span>
         <a
-          href="https://www.xiaohongshu.com/user/profile/6405a865000000001001f538"
+          href="https://github.com/zebangeth/rent-or-buy.homes"
           target="_blank"
           rel="noopener noreferrer"
           className="underline hover:text-gray-500"
         >
-          @Spectre
+          zebangeth/rent-or-buy.homes
         </a>
         <span>{t("footer.dataCreditsSuffix")}</span>
       </div>

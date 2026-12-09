@@ -1,5 +1,5 @@
 import LZString from "lz-string";
-import { isValidMortgageTerm } from "./constants";
+import { isValidInvestmentOption, isValidMortgageTerm, isValidRepaymentMethod } from "./constants";
 import type { AppSettings, AppState, BuyInputs, RentInputs } from "../contexts/AppContext";
 
 const STATE_QUERY_PARAM = "s";
@@ -70,6 +70,19 @@ export function deserializeState(value: string): SerializableState | null {
     // Ignore invalid terms so loading a shared link keeps the current/default term.
     if (parsed.buyInputs && !isValidMortgageTerm(parsed.buyInputs.mortgageTermYears)) {
       delete parsed.buyInputs.mortgageTermYears;
+    }
+
+    if (parsed.buyInputs && "repaymentMethod" in parsed.buyInputs && !isValidRepaymentMethod(parsed.buyInputs.repaymentMethod)) {
+      delete parsed.buyInputs.repaymentMethod;
+    }
+
+    if (parsed.rentInputs && "selectedInvestmentOption" in parsed.rentInputs) {
+      const legacyOption = parsed.rentInputs.selectedInvestmentOption as unknown;
+      if (legacyOption === "SPY" || legacyOption === "QQQ") {
+        parsed.rentInputs.selectedInvestmentOption = "GlobalETF";
+      } else if (!isValidInvestmentOption(legacyOption)) {
+        delete parsed.rentInputs.selectedInvestmentOption;
+      }
     }
 
     return parsed;

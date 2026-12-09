@@ -17,18 +17,8 @@ export default function ConclusionBadge() {
   const difference = Math.abs(comparison.buy - comparison.rent);
 
   const isBuyBetter = betterOption === "buy";
-
-  // Format currency based on language
-  const formatLocalizedCurrency = (amount: number) => {
-    if (i18n.language === "zh") {
-      // For Chinese, use 万 (10,000) as unit
-      const wan = amount / 10000;
-      return `${wan.toFixed(0)}万`;
-    } else {
-      // For English, use existing formatCurrency
-      return formatCurrency(difference);
-    }
-  };
+  const isZh = i18n.language.startsWith("zh");
+  const formattedDiff = formatCurrency(difference, i18n.language);
 
   return (
     <div
@@ -44,13 +34,13 @@ export default function ConclusionBadge() {
           aria-hidden="true"
         ></i>
         <span>
-          {i18n.language === "zh"
+          {isZh
             ? `${isBuyBetter ? t("hero.conclusion.buying") : t("hero.conclusion.renting")}相比${
                 isBuyBetter ? t("hero.conclusion.renting") : t("hero.conclusion.buying")
-              }会让你在${state.appSettings.projectionYears}年后的净资产多${formatLocalizedCurrency(difference)}`
+              }会让你在${state.appSettings.projectionYears}年后的净资产多 ${formattedDiff}`
             : `${isBuyBetter ? t("hero.conclusion.buying") : t("hero.conclusion.renting")} ${t(
                 "hero.conclusion.winsByLabel"
-              )} ${formatLocalizedCurrency(difference)} ${t("hero.conclusion.overLabel")} ${
+              )} ${formattedDiff} ${t("hero.conclusion.overLabel")} ${
                 state.appSettings.projectionYears
               } ${t("hero.conclusion.yearsLabel")}`}
         </span>

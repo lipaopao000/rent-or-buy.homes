@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { useCalculations } from "../../hooks/useCalculations";
 import { useApp } from "../../contexts";
 import { theme } from "../../lib/design-system";
+import { formatCurrency } from "../../lib/inputUtils";
 
 const Chart = dynamic(() => import("react-apexcharts"), {
   ssr: false,
@@ -18,7 +19,7 @@ interface NetWorthChartProps {
 }
 
 export default function NetWorthChart({ className = "" }: NetWorthChartProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { state, dispatch } = useApp();
   const { results } = useCalculations();
   const showCashOut = state.appSettings.showCashOut;
@@ -31,32 +32,32 @@ export default function NetWorthChart({ className = "" }: NetWorthChartProps) {
   const rentData = results.yearlyResults.map((r) =>
     showCashOut ? r.rent.netAssetValueCashOut : r.rent.netAssetValueNotCashOut
   );
-  
+
   // Helper function to generate filtered year labels for mobile
   const getFilteredYearLabels = (years: number[]): (string | number)[] => {
     const totalYears = years.length;
-    
+
     if (totalYears <= 15) {
       return years;
     }
-    
+
     const filteredLabels: (string | number)[] = new Array(totalYears).fill("");
-    
+
     if (totalYears <= 20) {
-      // Show every 2 years not starting with 1: 2, 4, 6, 8, 10, 12, 14, 16, 18, 20
       for (let i = 1; i < totalYears; i += 2) {
         filteredLabels[i] = years[i];
       }
     } else {
-      // Show every 5 years starting with 1: 1, 5, 10, 15, 20, 25, 30...
-      filteredLabels[0] = years[0]; // Always show year 1
+      filteredLabels[0] = years[0];
       for (let i = 4; i < totalYears; i += 5) {
         filteredLabels[i] = years[i];
       }
     }
-    
+
     return filteredLabels;
   };
+
+  const formatYAxis = (value: number) => formatCurrency(value, i18n.language);
 
   const chartOptions: ApexOptions = {
     chart: {
@@ -122,7 +123,7 @@ export default function NetWorthChart({ className = "" }: NetWorthChartProps) {
     xaxis: {
       categories: years,
       title: {
-        text: t('charts.netWorth.years'),
+        text: t("charts.netWorth.years"),
         style: {
           fontSize: "14px",
           fontWeight: 600,
@@ -145,7 +146,7 @@ export default function NetWorthChart({ className = "" }: NetWorthChartProps) {
     },
     yaxis: {
       title: {
-        text: t('charts.netWorth.netWorthLabel'),
+        text: t("charts.netWorth.netWorthLabel"),
         style: {
           fontSize: "14px",
           fontWeight: 600,
@@ -157,15 +158,7 @@ export default function NetWorthChart({ className = "" }: NetWorthChartProps) {
           fontSize: "12px",
           colors: "#64748b",
         },
-        formatter: (value: number) => {
-          if (value >= 1000000) {
-            return `$${(value / 1000000).toFixed(1)}M`;
-          } else if (value >= 1000) {
-            return `$${(value / 1000).toFixed(0)}K`;
-          } else {
-            return `$${value.toFixed(0)}`;
-          }
-        },
+        formatter: formatYAxis,
       },
     },
     tooltip: {
@@ -177,12 +170,11 @@ export default function NetWorthChart({ className = "" }: NetWorthChartProps) {
         const buyValue = series[0][dataPointIndex];
         const rentValue = series[1][dataPointIndex];
 
-        // Sort by value (highest first)
         const sortedData = [
-          { name: "Buy a Home", value: buyValue, color: theme.colors.buy.primary },
-          { name: "Rent + Invest", value: rentValue, color: theme.colors.rent.primary },
+          { name: t("charts.netWorth.buySeriesName"), value: buyValue, color: theme.colors.buy.primary },
+          { name: t("charts.netWorth.rentSeriesName"), value: rentValue, color: theme.colors.rent.primary },
         ].sort((a, b) => b.value - a.value);
-        
+
         const createTooltipItem = (color: string, label: string, value: number) => `
           <div style="${theme.tooltipStyles.item}">
             <div style="${theme.tooltipStyles.colorDot(color)}"></div>
@@ -192,11 +184,11 @@ export default function NetWorthChart({ className = "" }: NetWorthChartProps) {
             </div>
           </div>
         `;
-        
+
         return `
           <div style="${theme.tooltipStyles.container}">
-            <div style="${theme.tooltipStyles.title}">Year ${year}</div>
-            ${sortedData.map(item => createTooltipItem(item.color, item.name, item.value)).join('')}
+            <div style="${theme.tooltipStyles.title}">${t("charts.netWorth.yearPrefix")}${year}${t("charts.netWorth.yearSuffix")}</div>
+            ${sortedData.map((item) => createTooltipItem(item.color, item.name, item.value)).join("")}
           </div>
         `;
       },
@@ -227,7 +219,7 @@ export default function NetWorthChart({ className = "" }: NetWorthChartProps) {
           xaxis: {
             categories: getFilteredYearLabels(years),
             title: {
-              text: t('charts.netWorth.years'),
+              text: t("charts.netWorth.years"),
               style: {
                 fontSize: "12px",
                 fontWeight: 600,
@@ -244,7 +236,7 @@ export default function NetWorthChart({ className = "" }: NetWorthChartProps) {
           },
           yaxis: {
             title: {
-              text: t('charts.netWorth.netWorthLabel'),
+              text: t("charts.netWorth.netWorthLabel"),
               style: {
                 fontSize: "12px",
                 fontWeight: 600,
@@ -256,15 +248,7 @@ export default function NetWorthChart({ className = "" }: NetWorthChartProps) {
                 fontSize: "10px",
                 colors: "#64748b",
               },
-              formatter: (value: number) => {
-                if (value >= 1000000) {
-                  return `$${(value / 1000000).toFixed(1)}M`;
-                } else if (value >= 1000) {
-                  return `$${(value / 1000).toFixed(0)}K`;
-                } else {
-                  return `$${value.toFixed(0)}`;
-                }
-              },
+              formatter: formatYAxis,
             },
           },
         },
@@ -294,7 +278,7 @@ export default function NetWorthChart({ className = "" }: NetWorthChartProps) {
           xaxis: {
             categories: getFilteredYearLabels(years),
             title: {
-              text: t('charts.netWorth.years'),
+              text: t("charts.netWorth.years"),
               style: {
                 fontSize: "11px",
                 fontWeight: 600,
@@ -311,7 +295,7 @@ export default function NetWorthChart({ className = "" }: NetWorthChartProps) {
           },
           yaxis: {
             title: {
-              text: t('charts.netWorth.netWorthLabel'),
+              text: t("charts.netWorth.netWorthLabel"),
               style: {
                 fontSize: "12px",
                 fontWeight: 600,
@@ -323,15 +307,7 @@ export default function NetWorthChart({ className = "" }: NetWorthChartProps) {
                 fontSize: "10px",
                 colors: "#64748b",
               },
-              formatter: (value: number) => {
-                if (value >= 1000000) {
-                  return `$${(value / 1000000).toFixed(1)}M`;
-                } else if (value >= 1000) {
-                  return `$${(value / 1000).toFixed(0)}K`;
-                } else {
-                  return `$${value.toFixed(0)}`;
-                }
-              },
+              formatter: formatYAxis,
             },
           },
         },
@@ -341,11 +317,11 @@ export default function NetWorthChart({ className = "" }: NetWorthChartProps) {
 
   const series = [
     {
-      name: t('charts.netWorth.buySeriesName'),
+      name: t("charts.netWorth.buySeriesName"),
       data: buyData,
     },
     {
-      name: t('charts.netWorth.rentSeriesName'),
+      name: t("charts.netWorth.rentSeriesName"),
       data: rentData,
     },
   ];
@@ -354,8 +330,8 @@ export default function NetWorthChart({ className = "" }: NetWorthChartProps) {
     <div className={`card p-6 ${className}`}>
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6">
         <div>
-          <h3 className="text-xl font-semibold text-dark-800 mb-2">{t('charts.netWorth.title')}</h3>
-          <p className="text-sm text-dark-500">{t('charts.netWorth.description')}</p>
+          <h3 className="text-xl font-semibold text-dark-800 mb-2">{t("charts.netWorth.title")}</h3>
+          <p className="text-sm text-dark-500">{t("charts.netWorth.description")}</p>
         </div>
 
         <div className="flex items-center mt-4 sm:mt-0">
@@ -365,7 +341,7 @@ export default function NetWorthChart({ className = "" }: NetWorthChartProps) {
               checked={showCashOut}
               onChange={() => dispatch({ type: "TOGGLE_CASH_OUT_MODE" })}
               className="sr-only"
-              aria-label={t('charts.netWorth.cashOut')}
+              aria-label={t("charts.netWorth.cashOut")}
             />
             <div className="relative">
               <div className={`w-11 h-6 rounded-full transition-colors ${showCashOut ? "bg-gray-700" : "bg-gray-300"}`}>
@@ -376,7 +352,7 @@ export default function NetWorthChart({ className = "" }: NetWorthChartProps) {
                 />
               </div>
             </div>
-            <span className="ml-3 text-sm font-medium text-dark-700">{t('charts.netWorth.cashOut')}</span>
+            <span className="ml-3 text-sm font-medium text-dark-700">{t("charts.netWorth.cashOut")}</span>
           </label>
         </div>
       </div>
@@ -387,10 +363,8 @@ export default function NetWorthChart({ className = "" }: NetWorthChartProps) {
 
       <div className="mt-4 p-4 bg-gray-50 rounded-lg">
         <p className="text-xs text-dark-600">
-          <strong>Note:</strong>{" "}
-          {showCashOut
-            ? "Cash-out scenario includes taxes and transaction costs if you were to sell all assets today."
-            : "Net worth scenario shows total asset value without considering selling costs or taxes."}
+          <strong>{t("charts.netWorth.noteLabel")}</strong>{" "}
+          {showCashOut ? t("charts.netWorth.cashOutNote") : t("charts.netWorth.netWorthNote")}
         </p>
       </div>
     </div>

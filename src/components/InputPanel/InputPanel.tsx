@@ -1,20 +1,26 @@
 import { useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useApp } from "../../contexts";
-import { cityDefaults, getCityDefault } from "../../data/cityDefaults";
+import { cityDefaults, DEFAULT_CITY_ID, getCityDefault } from "../../data/cityDefaults";
 import BuyInputs from "./BuyInputs";
 import RentInputs from "./RentInputs";
 
 type ActiveTab = "buy" | "rent";
 
 export default function InputPanel() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { loadCityDefaults } = useApp();
   const [activeTab, setActiveTab] = useState<ActiveTab>("buy");
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [selectedCity, setSelectedCity] = useState(cityDefaults[0]);
+  const [selectedCity, setSelectedCity] = useState(
+    () => getCityDefault(DEFAULT_CITY_ID) ?? cityDefaults[0]
+  );
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
+  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({
+    chengdu: true,
+  });
+
+  const isZh = i18n.language.startsWith("zh");
 
   const toggleGroup = (id: string) => {
     setExpandedGroups((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -44,8 +50,8 @@ export default function InputPanel() {
 
   return (
     <div className="card p-6 border border-gray-100" data-testid="input-panel">
-      <div className="flex items-center justify-between mb-6">
-        <h2 className="text-lg font-semibold text-dark-800">
+      <div className="flex items-center justify-between mb-6 gap-2">
+        <h2 className="text-lg font-semibold text-dark-800 whitespace-nowrap">
           <i className="fas fa-sliders-h text-gray-500 mr-2"></i>
           {t("inputs.title")}
         </h2>
@@ -54,14 +60,14 @@ export default function InputPanel() {
             onClick={() => setIsDropdownOpen(!isDropdownOpen)}
             aria-expanded={isDropdownOpen}
             aria-haspopup="listbox"
-            className="appearance-none text-xs font-medium text-dark-700 bg-gray-100 pl-7 pr-8 py-1 rounded-full cursor-pointer hover:bg-gray-200 transition focus:outline-none"
+            className="appearance-none text-xs font-medium text-dark-700 bg-gray-100 pl-7 pr-7 py-1.5 rounded-full cursor-pointer hover:bg-gray-200 transition focus:outline-none max-w-[200px] truncate"
           >
-            {selectedCity.id === "default" ? t("inputs.cityPresets") : selectedCity.name}
+            {isZh ? selectedCity.name : selectedCity.nameEn}
           </button>
-          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2">
-            <i className="fas fa-map-marker-alt text-dark-600"></i>
+          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5">
+            <i className="fas fa-map-marker-alt text-dark-600 text-xs"></i>
           </div>
-          <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2">
+          <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5">
             <i
               className={`fas fa-chevron-down text-xs text-dark-600 transition-transform ${
                 isDropdownOpen ? "rotate-180" : ""
@@ -70,22 +76,10 @@ export default function InputPanel() {
           </div>
 
           {isDropdownOpen && (
-            <div className="absolute top-full right-0 mt-1 w-60 bg-white border border-gray-200 rounded-lg shadow-lg z-50">
-              <div className="py-1">
+            <div className="absolute top-full right-0 mt-1 w-72 bg-white border border-gray-200 rounded-lg shadow-lg z-50">
+              <div className="py-1 max-h-[70vh] overflow-y-auto">
                 {cityDefaults.map((city) => (
-                  <div
-                    key={city.id}
-                    onPointerEnter={(e) => {
-                      if (e.pointerType === "mouse" && city.children && city.children.length > 0) {
-                        setExpandedGroups((prev) => ({ ...prev, [city.id]: true }));
-                      }
-                    }}
-                    onPointerLeave={(e) => {
-                      if (e.pointerType === "mouse" && city.children && city.children.length > 0) {
-                        setExpandedGroups((prev) => ({ ...prev, [city.id]: false }));
-                      }
-                    }}
-                  >
+                  <div key={city.id}>
                     {city.children && city.children.length > 0 ? (
                       <button
                         onClick={() => toggleGroup(city.id)}
@@ -101,7 +95,7 @@ export default function InputPanel() {
                                 : "fas fa-layer-group"
                             }`}
                           ></i>
-                          <span className="text-sm">{city.name}</span>
+                          <span className="text-sm font-medium">{isZh ? city.name : city.nameEn}</span>
                         </span>
                         <i
                           className={`fas ${
@@ -112,41 +106,53 @@ export default function InputPanel() {
                     ) : (
                       <button
                         onClick={() => handleCitySelect(city.id)}
-                        className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-50 transition flex items-center space-x-2 ${
+                        className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-50 transition flex items-center justify-between gap-2 ${
                           selectedCity.id === city.id ? "bg-gray-50 text-primary-700 font-medium" : "text-gray-700"
                         }`}
                       >
-                        <i
-                          className={`text-xs text-gray-400 ${
-                            city.id === "default"
-                              ? "fas fa-minus"
-                              : selectedCity.id === city.id
-                              ? "fas fa-map-marker-alt text-primary-600"
-                              : "fas fa-map-marker-alt"
-                          }`}
-                        ></i>
-                        <p className="text-sm">{city.name}</p>
+                        <span className="flex items-center space-x-2">
+                          <i
+                            className={`text-xs text-gray-400 ${
+                              selectedCity.id === city.id
+                                ? "fas fa-map-marker-alt text-primary-600"
+                                : "fas fa-map-marker-alt"
+                            }`}
+                          ></i>
+                          <span className="text-sm">{isZh ? city.name : city.nameEn}</span>
+                        </span>
+                        {(isZh ? city.summary : city.summaryEn) && (
+                          <span className="text-[11px] text-gray-400 whitespace-nowrap">
+                            {isZh ? city.summary : city.summaryEn}
+                          </span>
+                        )}
                       </button>
                     )}
 
                     {city.children && city.children.length > 0 && expandedGroups[city.id] && (
-                      <div className="ml-6 border-l border-gray-100">
+                      <div className="ml-4 border-l border-gray-100">
                         {city.children.map((child) => (
                           <button
                             key={child.id}
                             onClick={() => handleCitySelect(child.id)}
-                            className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-50 transition flex items-center space-x-2 ${
+                            className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-50 transition flex items-center justify-between gap-2 ${
                               selectedCity.id === child.id ? "bg-gray-50 text-primary-700 font-medium" : "text-gray-700"
                             }`}
                           >
-                            <i
-                              className={`text-xs text-gray-400 ${
-                                selectedCity.id === child.id
-                                  ? "fas fa-map-marker-alt text-primary-600"
-                                  : "fas fa-location-dot"
-                              }`}
-                            ></i>
-                            <p className="text-sm">{child.name}</p>
+                            <span className="flex items-center space-x-2 min-w-0">
+                              <i
+                                className={`text-xs text-gray-400 flex-shrink-0 ${
+                                  selectedCity.id === child.id
+                                    ? "fas fa-map-marker-alt text-primary-600"
+                                    : "fas fa-location-dot"
+                                }`}
+                              ></i>
+                              <span className="text-sm truncate">{isZh ? child.name : child.nameEn}</span>
+                            </span>
+                            {(isZh ? child.summary : child.summaryEn) && (
+                              <span className="text-[10px] text-gray-400 whitespace-nowrap flex-shrink-0">
+                                {isZh ? child.summary : child.summaryEn}
+                              </span>
+                            )}
                           </button>
                         ))}
                       </div>

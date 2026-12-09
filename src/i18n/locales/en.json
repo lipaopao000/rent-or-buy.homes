@@ -5,12 +5,12 @@
       "buy": "Buy",
       "middle": " or ",
       "rent": "Rent",
-      "suffix": " a House?"
+      "suffix": " in China?"
     },
-    "description": "Instantly see which option leaves you richer in the future.",
+    "description": "Compare long-term net worth outcomes across Chengdu & major Chinese cities in RMB (¥).",
     "language": {
-      "english": "🇺🇸 English",
-      "chinese": "🇨🇳 中文"
+      "chinese": "🇨🇳 中文",
+      "english": "🌐 English"
     },
     "github": "GitHub",
     "githubTitle": "View on GitHub"
@@ -24,7 +24,7 @@
       "yearsLabel": "years"
     },
     "timeHorizon": {
-      "label": "View projection for:",
+      "label": "Projection horizon:",
       "options": {
         "10": "10 years",
         "15": "15 years",
@@ -48,7 +48,9 @@
       "downPayment": "Down payment:",
       "investmentReturns": "Investment returns:",
       "homeAppreciation": "Home appreciation:",
-      "rentIncrease": "Rent increase:"
+      "rentIncrease": "Rent increase:",
+      "perYear": "/yr",
+      "perMonth": "/mo"
     },
     "netWorth": {
       "buyTitle": "Buy a Home",
@@ -77,65 +79,65 @@
       "buttonPrompt": "How is this calculated?",
       "title": "How Is This Calculated?",
       "closeButton": "Got it",
-      "intro": "Our calculator uses a \"same money in, see who ends up richer\" approach to ensure a fair comparison between buying and renting.",
+      "intro": "Our calculator uses a \"same money in, see who ends up richer\" approach adapted for China's housing market, mortgage structures, and tax rules.",
       "corePrinciple": {
         "title": "Core Principle",
-        "description": "Both scenarios assume the same total cash outflow. When one option costs less in a given year, the savings are automatically invested. This captures the true opportunity cost of each decision."
+        "description": "Both scenarios assume the same total cash outflow. When one option costs less in a given year, the savings are automatically invested. This captures the true opportunity cost of down payments and monthly cash flows."
       },
       "howItWorks": {
         "title": "How It Works",
         "step1": {
           "title": "Track All Cash Outflows",
-          "description": "We calculate every dollar you spend in both scenarios:",
-          "buyItems": "Buy: Down payment, closing costs, mortgage payments (principal + interest), property taxes, insurance, maintenance, HOA fees",
-          "rentItems": "Rent: Monthly rent payments"
+          "description": "We calculate every yuan spent in both scenarios:",
+          "buyItems": "Buy: Down payment, deed tax & buyer agency fees, mortgage payments (equal payment or equal principal), maintenance & annual property management fees",
+          "rentItems": "Rent: Annual rent payments"
         },
         "step2": {
           "title": "Invest the Difference",
-          "description": "Each year, whichever option costs less gets to invest the difference. This ensures both paths spend the same total amount, allowing for a fair comparison of final outcomes."
+          "description": "Each year, whichever option costs less invests the difference into your selected financial asset so both paths reflect identical cash spending."
         },
         "step3": {
           "title": "Calculate Final Net Worth",
-          "description": "At the end of your chosen time horizon, we calculate your net worth for each scenario: property value minus mortgage balance (plus any investments) for buying, and investment portfolio value for renting. Both values account for applicable taxes."
+          "description": "At the end of the horizon, buy net worth equals property value minus remaining loan balance (plus any extra investments), while rent net worth equals the investment portfolio value. Cash-out mode deducts selling fees and applicable taxes."
         }
       },
       "example": {
-        "title": "Quick Example",
+        "title": "Chengdu Example (~100㎡ Apartment)",
         "year1": {
           "label": "Year 1:",
-          "buy": "Buy: $100k down payment + $10k closing + $30k mortgage + $10k holding = $150k",
-          "rent": "Rent: $24k annual rent = $24k",
-          "result": "→ Rent scenario invests the $126k difference"
+          "buy": "Buy: ¥360K down payment + ¥45K closing fees + ¥73K mortgage + ¥9K holding ≈ ¥487K",
+          "rent": "Rent: ¥3,600/mo × 12 = ¥43.2K",
+          "result": "→ Rent scenario invests the ~¥444K difference"
         },
         "laterYears": {
           "label": "Later Years:",
-          "description": "If buying costs $40k/year but renting costs $30k/year, the rent scenario invests that $10k difference each year. If renting ever costs more, then buying gets to invest the difference instead."
+          "description": "If owning costs ~¥82K/yr while renting costs ~¥45K/yr, the renter invests ~¥37K each year. Whenever rent exceeds ownership costs, the buyer invests the difference."
         }
       },
       "whatsIncluded": {
         "title": "What's Included in the Calculation?",
-        "description": "All costs flow through to the final comparison via the differential investment mechanism:",
+        "description": "Key costs tailored for Chinese residential real estate:",
         "items": {
-          "mortgagePayments": "Mortgage payments (principal + interest)",
-          "propertyTaxes": "Property taxes",
-          "insurance": "Insurance & maintenance",
-          "maintenance": "HOA fees and other holding costs",
-          "closingCosts": "Closing costs and selling costs",
-          "taxBenefits": "Tax benefits (mortgage interest deduction)",
-          "capitalGains": "Capital gains taxes (property & investments)",
-          "sellingCosts": "Transaction costs (buying & selling)"
+          "mortgagePayments": "Mortgage amortization (Equal Payment / Equal Principal)",
+          "propertyTaxes": "Property tax (0% default; adjustable)",
+          "insurance": "Maintenance & renovation depreciation",
+          "maintenance": "Annual property management fee",
+          "closingCosts": "Deed tax & agency transaction fees",
+          "taxBenefits": "Optional mortgage interest deduction",
+          "capitalGains": "Property sale tax (0% for 5+ yr sole home)",
+          "sellingCosts": "Investment gains tax (0% default for A-shares/funds)"
         }
       },
       "keyTakeaway": {
         "title": "Key Takeaway",
-        "description": "The \"Net Worth Projection\" shows your final wealth under a \"same money in\" constraint. All spending (interest, taxes, holding costs) is fully accounted for through the investment of cost differences. You're seeing which option builds more wealth when you spend the same total amount."
+        "description": "The Net Worth Projection compares wealth outcomes under identical total cash inflows, letting you test sensitivity to home appreciation, LPR/provident rates, and investment returns."
       }
     }
   },
   "inputs": {
     "title": "Inputs",
-    "cityPresets": "City Presets",
-    "cityPresetsDescription": "City presets use historical medians from the last 10 years. Default price is the 2025 median; CAGR is computed from 2015–2025 medians. Bay Area cities use CRMLS (Single Family Home; 3+ beds; 1+ bath). Other regions use Zillow/Redfin single-family medians for the same window. Does NOT predict future market conditions.",
+    "cityPresets": "City / District Presets",
+    "cityPresetsDescription": "Presets reflect 2025–2026 secondary-market averages for ~100㎡ residential apartments across Chengdu (citywide + 7 core districts) and major Chinese cities. Historical references do NOT predict future market returns.",
     "tabs": {
       "buy": "Buy",
       "rent": "Rent & Invest"
@@ -144,24 +146,38 @@
       "homePrice": "Home Price",
       "downPayment": "Down Payment",
       "mortgageRate": "Mortgage Interest Rate",
+      "ratePresets": {
+        "provident": "Provident 2.6%",
+        "combined": "Combo 2.85%",
+        "commercialFirst": "1st Home 3.1%",
+        "commercialSecond": "2nd Home 3.5%"
+      },
       "mortgageTerm": "Mortgage Term",
       "mortgageTermError": "Enter a whole number of years greater than 0.",
+      "repaymentMethod": "Repayment Method",
+      "equalPayment": "Equal Payment",
+      "equalPrincipal": "Equal Principal",
       "homeAppreciation": "Expected Annual Home Appreciation",
-      "advancedOptions": "Advanced Options",
-      "transactionCosts": "Buying/Selling Transaction Costs",
-      "closingCosts": "Closing Costs (Current Buy)",
-      "sellingCosts": "Selling Costs (Future Sale)",
+      "advancedOptions": "China Transaction & Holding Costs",
+      "transactionCosts": "Transaction Costs",
+      "closingCosts": "Buying Taxes & Agency Fees",
+      "closingCostsTip": "Estimated as % of purchase price, typically covering deed tax (1%–1.5%), buyer brokerage fee (~1%–1.5%), and maintenance fund.",
+      "sellingCosts": "Selling Brokerage & Fees",
+      "sellingCostsTip": "Estimated % deducted upon future resale (typically 1%–2% seller brokerage & misc fees).",
       "holdingCosts": "Holding Costs (Annual)",
-      "propertyTax": "Property Tax Rate",
-      "insuranceMaintenance": "Insurance & Maintenance",
-      "hoaFee": "HOA Fee",
-      "taxImplications": "Tax Implications",
+      "propertyTax": "Property Tax Rate (Pilot)",
+      "propertyTaxTip": "Currently 0% for standard residential homes in most Chinese cities; adjust if modeling pilot property taxes.",
+      "insuranceMaintenance": "Maintenance & Depreciation",
+      "insuranceMaintenanceTip": "Estimated annual upkeep, appliances, and interior depreciation as % of property value (typically 0.2%–0.5%/yr).",
+      "hoaFee": "Annual Property Mgmt Fee",
+      "hoaFeeTip": "Total annual residential management fee (e.g. ¥3/㎡/mo × 100㎡ × 12 = ¥3,600/yr).",
+      "taxImplications": "Tax Assumptions",
       "marginalTaxRate": "Marginal Income Tax Rate",
-      "mortgageDeduction": "Claim Mortgage Interest Deduction",
-      "capitalGainsTax": "Capital Gains Tax Rate",
-      "filingStatus": "Filing Status",
-      "married": "Married",
-      "single": "Single",
+      "marginalTaxRateTip": "Used only if mortgage interest deduction is enabled.",
+      "mortgageDeduction": "Include Mortgage Interest Tax Deduction",
+      "mortgageDeductionTip": "China's special deduction is capped at ¥1,000/month taxable income reduction for first-home loans; disabled by default for conservative comparison.",
+      "capitalGainsTax": "Property Sale Tax (0% if 5+ yrs & sole home)",
+      "capitalGainsTaxTip": "Individual home sales held 5+ years as sole family residence are tax-exempt (0%); otherwise typically 1% deemed tax or 20% on net gain.",
       "switchToRent": "Switch to Rent & Invest",
       "years": "Years"
     },
@@ -170,7 +186,10 @@
       "rentIncrease": "Expected Annual Rent Increase",
       "sameAsAppreciation": "Same as home appreciation rate",
       "investmentReturn": "Annual Investment Return",
-      "capitalGainsTax": "Capital Gains Tax Rate",
+      "investmentReturnTip": "Estimated annualized compound return on invested down-payment and cash-flow savings.",
+      "investmentOptionDesc": "Reference annualized return presets for RMB investors (illustrative only; choose Custom or type directly above to adjust).",
+      "capitalGainsTax": "Investment Gains Tax (0% for A-shares/funds)",
+      "capitalGainsTaxTip": "Capital gains on A-share equities and public funds are currently tax-exempt for individual investors in China (0% default).",
       "switchToBuy": "Switch to Buy"
     },
     "status": {
@@ -190,9 +209,14 @@
       "description": "Compare long-term financial outcomes over time",
       "cashOut": "Cash Out",
       "years": "Years",
-      "netWorthLabel": "Net Worth",
+      "netWorthLabel": "Net Worth (¥)",
       "buySeriesName": "Buy a Home",
-      "rentSeriesName": "Rent + Invest"
+      "rentSeriesName": "Rent + Invest",
+      "yearPrefix": "Year ",
+      "yearSuffix": "",
+      "noteLabel": "Note:",
+      "cashOutNote": "Cash-out scenario deducts selling agency fees, property sale tax, and investment gains tax if liquidated today.",
+      "netWorthNote": "Net worth scenario shows total asset value minus remaining loan without deducting selling costs or taxes."
     },
     "cashFlow": {
       "title": "Cash Outflow Comparison",
@@ -203,22 +227,27 @@
         "cumulative": "Cumulative"
       },
       "years": "Years",
-      "annualOutflow": "Annual Cash Outflow",
-      "cumulativeOutflow": "Cumulative Cash Outflow",
+      "annualOutflow": "Annual Cash Outflow (¥)",
+      "cumulativeOutflow": "Cumulative Cash Outflow (¥)",
       "series": {
         "homeCosts": "Home Ownership Costs",
         "investmentBuy": "Investment (Buy)",
         "rentCosts": "Rent Costs",
         "investmentRent": "Investment (Rent)"
       },
+      "yearPrefix": "Year ",
+      "yearSuffix": "",
+      "cumulativeSuffix": " (Cumulative)",
+      "totalBuy": "Total Buy Scenario",
+      "totalRent": "Total Rent Scenario",
       "explanationTitle": "How to read this chart:",
-      "annualExplanation": "Each bar shows your yearly cash spending. When one option costs more, we treat the difference as extra investment in the other option. This ensures that the total cash spent in both options is the same.",
-      "cumulativeExplanation": "Each bar shows your cumulative cash spending. For each year, when one option costs more, we treat the difference as extra investment in the other option. This ensures that the total cash spent in both options is the same."
+      "annualExplanation": "Each bar shows your yearly cash spending. When one option costs more, we treat the difference as extra investment in the other option so total cash spent is identical.",
+      "cumulativeExplanation": "Each bar shows your cumulative cash spending. Each year, the cheaper option invests the difference so total cash spent remains identical."
     }
   },
   "footer": {
-    "copyright": "© 2026 Buy vs. Rent Financial Calculator",
-    "dataCreditsPrefix": "Special thanks to ",
-    "dataCreditsSuffix": " for Bay Area housing data support"
+    "copyright": "© 2026 Buy vs. Rent Financial Calculator (China & Chengdu Edition)",
+    "dataCreditsPrefix": "Adapted for China & Chengdu from ",
+    "dataCreditsSuffix": " (open-source MIT)"
   }
 }

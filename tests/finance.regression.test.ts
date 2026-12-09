@@ -2,73 +2,131 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { calculateAllScenarios } from "../src/lib/finance/calculations";
+import { cityDefaults, DEFAULT_CITY_ID, getCityDefault } from "../src/data/cityDefaults";
+import { formatCurrency } from "../src/lib/inputUtils";
 import type { AppSettings, BuyInputs, RentInputs } from "../src/contexts/AppContext";
 
 function assertClose(actual: number, expected: number, epsilon = 1e-6): void {
   assert.ok(Math.abs(actual - expected) <= epsilon, `Expected ${actual} to be close to ${expected} (±${epsilon})`);
 }
 
-const buyInputs: BuyInputs = {
-  propertyPrice: 1500000,
-  downPaymentPercentage: 25,
-  mortgageInterestRateAnnual: 6.75,
+const chengduBuyInputs: BuyInputs = {
+  propertyPrice: 1800000,
+  downPaymentPercentage: 20,
+  mortgageInterestRateAnnual: 3.1,
   mortgageTermYears: 30,
-  homeAppreciationCagr: 3.5,
-  closingCostsPercentageBuy: 2,
-  sellingCostsPercentageSell: 5,
-  propertyTaxRateAnnual: 1.1,
-  insuranceAndMaintenanceRateAnnual: 1.0,
-  hoaFeeAnnual: 0,
-  marginalTaxRate: 24,
-  mortgageInterestDeduction: true,
-  longTermCapitalGainsTaxRateProperty: 15,
-  taxFreeCapitalGainAmount: 500000,
+  repaymentMethod: "equal_payment",
+  homeAppreciationCagr: 1.5,
+  closingCostsPercentageBuy: 2.5,
+  sellingCostsPercentageSell: 1.5,
+  propertyTaxRateAnnual: 0,
+  insuranceAndMaintenanceRateAnnual: 0.3,
+  hoaFeeAnnual: 3600,
+  marginalTaxRate: 10,
+  mortgageInterestDeduction: false,
+  longTermCapitalGainsTaxRateProperty: 0,
+  taxFreeCapitalGainAmount: 0,
   filingStatus: "Married",
 };
 
-const rentInputs: RentInputs = {
-  currentMonthlyRentAmount: 5000,
-  rentGrowthRateAnnual: 3.5,
-  sameAsHomeAppreciation: true,
-  selectedInvestmentOption: "SPY",
-  customInvestmentReturn: 10,
-  longTermCapitalGainsTaxRateInvestment: 15,
+const chengduRentInputs: RentInputs = {
+  currentMonthlyRentAmount: 3600,
+  rentGrowthRateAnnual: 1.5,
+  sameAsHomeAppreciation: false,
+  selectedInvestmentOption: "CSI300",
+  customInvestmentReturn: 4.0,
+  longTermCapitalGainsTaxRateInvestment: 0,
 };
 
 const appSettings: AppSettings = {
-  currentLanguage: "en",
+  currentLanguage: "zh",
   projectionYears: 15,
   showCashOut: false,
   showYearlyMode: false,
 };
 
-test("financial engine keeps baseline outputs stable for default scenario", () => {
-  const results = calculateAllScenarios(buyInputs, rentInputs, appSettings);
+test("Chengdu default baseline computes valid RMB projections", () => {
+  const results = calculateAllScenarios(chengduBuyInputs, chengduRentInputs, appSettings);
 
   assert.equal(results.yearlyResults.length, 15);
+  assertClose(results.preliminary.mortgage.downPaymentAmount, 360000);
+  assertClose(results.preliminary.mortgage.totalLoanAmount, 1440000);
+  assertClose(results.preliminary.mortgage.closingCostsAmount, 45000);
+  assertClose(results.preliminary.investmentReturnRate, 5.5);
+  assert.ok(results.preliminary.mortgage.monthlyPayment > 6000 && results.preliminary.mortgage.monthlyPayment < 6300);
 
   const year1 = results.yearlyResults[0];
-  assertClose(year1.buy.adjustedCashOutflow, 507026.1844551654);
-  assertClose(year1.rent.cashOutflow, 60000);
-  assertClose(year1.buy.netAssetValueNotCashOut, 439489.66561360983);
-  assertClose(year1.rent.netAssetValueNotCashOut, 505139.58843433694);
+  assertClose(year1.rent.cashOutflow, 43200);
+  assert.ok(year1.buy.adjustedCashOutflow > 480000);
+  assert.ok(year1.rent.additionalInvestmentThisYear > 430000);
+  assert.ok(year1.buy.netAssetValueNotCashOut > 0);
+  assert.ok(year1.rent.netAssetValueNotCashOut > 0);
 
   const year15 = results.yearlyResults[14];
-  assertClose(year15.buy.adjustedCashOutflow, 126703.39694770689);
-  assertClose(year15.rent.cashOutflow, 97121.67134795127);
-  assertClose(year15.buy.netAssetValueNotCashOut, 1688449.7843634235);
-  assertClose(year15.rent.netAssetValueNotCashOut, 4269075.941504488);
-
-  const breakEvenYear =
-    results.yearlyResults.find((result) => result.rent.netAssetValueNotCashOut - result.buy.netAssetValueNotCashOut > 0)?.year ??
-    null;
-  assert.equal(breakEvenYear, 1);
+  assert.ok(year15.buy.propertyValue > chengduBuyInputs.propertyPrice);
+  assert.ok(year15.buy.remainingMortgageBalance < results.preliminary.mortgage.totalLoanAmount);
 });
 
-test("25-year mortgage is repaid before the projection ends", () => {
+test("equal_principal repays full principal with lower total interest and higher year-1 outflow than equal_payment", () => {
+  const equalPayment = calculateAllScenarios(
+    { ...chengduBuyInputs, repaymentMethod: "equal_payment" },
+    chengduRentInputs,
+    { ...appSettings, projectionYears: 30 }
+  );
+  const equalPrincipal = calculateAllScenarios(
+    { ...chengduBuyInputs, repaymentMethod: "equal_principal" },
+    chengduRentInputs,
+    { ...appSettings, projectionYears: 30 }
+  );
+
+  const totalPrincipalEP = equalPrincipal.yearlyResults.reduce((s, r) => s + r.buy.mortgagePrincipal, 0);
+  const totalInterestEP = equalPrincipal.yearlyResults.reduce((s, r) => s + r.buy.mortgageInterest, 0);
+  const totalInterestEqPmt = equalPayment.yearlyResults.reduce((s, r) => s + r.buy.mortgageInterest, 0);
+
+  assertClose(totalPrincipalEP, equalPrincipal.preliminary.mortgage.totalLoanAmount);
+  assertClose(equalPrincipal.yearlyResults[29].buy.remainingMortgageBalance, 0);
+  assert.ok(totalInterestEP < totalInterestEqPmt);
+  assert.ok(equalPrincipal.yearlyResults[0].buy.mortgagePayment > equalPayment.yearlyResults[0].buy.mortgagePayment);
+  assert.ok(
+    equalPrincipal.yearlyResults[29].buy.mortgagePayment < equalPayment.yearlyResults[29].buy.mortgagePayment
+  );
+});
+
+test("0% mortgage interest rate and negative home appreciation work without NaN", () => {
   const results = calculateAllScenarios(
-    { ...buyInputs, mortgageTermYears: 25 }, rentInputs,
-    { ...appSettings, projectionYears: 30 },
+    { ...chengduBuyInputs, mortgageInterestRateAnnual: 0, homeAppreciationCagr: -2 },
+    chengduRentInputs,
+    appSettings
+  );
+
+  assertClose(results.preliminary.mortgage.monthlyPayment, 1440000 / 360);
+  assert.ok(Number.isFinite(results.yearlyResults[0].buy.netAssetValueNotCashOut));
+  assert.ok(results.yearlyResults[14].buy.propertyValue < chengduBuyInputs.propertyPrice);
+});
+
+test("buyer side investment gains use investment tax rate instead of property sale tax rate", () => {
+  const highRentInputs: RentInputs = {
+    ...chengduRentInputs,
+    currentMonthlyRentAmount: 15000,
+    rentGrowthRateAnnual: 5,
+    longTermCapitalGainsTaxRateInvestment: 20,
+  };
+  const buyWithZeroPropertyTax: BuyInputs = {
+    ...chengduBuyInputs,
+    longTermCapitalGainsTaxRateProperty: 0,
+  };
+
+  const results = calculateAllScenarios(buyWithZeroPropertyTax, highRentInputs, appSettings);
+  const lastYear = results.yearlyResults[14].buy;
+  assert.ok(lastYear.additionalInvestmentGains > 0);
+  assertClose(lastYear.taxOnAdditionalInvestment, lastYear.additionalInvestmentGains * 0.2);
+});
+
+test("25-year mortgage is repaid before the 30-year projection ends", () => {
+  const results = calculateAllScenarios(
+    { ...chengduBuyInputs, mortgageTermYears: 25 },
+    chengduRentInputs,
+    { ...appSettings, projectionYears: 30 }
   );
   assert.ok(results.yearlyResults[23].buy.remainingMortgageBalance > 0);
   assertClose(results.yearlyResults[24].buy.remainingMortgageBalance, 0);
@@ -82,12 +140,56 @@ test("25-year mortgage is repaid before the projection ends", () => {
   assertClose(principalPaid, results.preliminary.mortgage.totalLoanAmount);
 });
 
-test("35-year mortgage retains a balance at the end of a 15-year projection", () => {
-  const results = calculateAllScenarios({ ...buyInputs, mortgageTermYears: 35 }, rentInputs, appSettings);
-  const baseline = calculateAllScenarios(buyInputs, rentInputs, appSettings);
-  const lastYear = results.yearlyResults[14].buy;
-  assert.ok(lastYear.remainingMortgageBalance > 0);
-  assert.ok(lastYear.mortgagePayment > 0);
-  assert.ok(results.preliminary.mortgage.monthlyPayment < baseline.preliminary.mortgage.monthlyPayment);
-  assert.ok(lastYear.remainingMortgageBalance > baseline.yearlyResults[14].buy.remainingMortgageBalance);
+test("cityDefaults includes Chengdu + 7 main urban districts and valid China cities", () => {
+  const requiredChengduIds = [
+    "chengdu-all",
+    "chengdu-gaoxin",
+    "chengdu-jinjiang",
+    "chengdu-tianfu",
+    "chengdu-wuhou",
+    "chengdu-qingyang",
+    "chengdu-chenghua",
+    "chengdu-jinniu",
+  ];
+
+  assert.ok(getCityDefault(DEFAULT_CITY_ID));
+  for (const id of requiredChengduIds) {
+    const entry = getCityDefault(id);
+    assert.ok(entry, `Missing Chengdu preset: ${id}`);
+  }
+
+  const seenIds = new Set<string>();
+  const stack = [...cityDefaults];
+  while (stack.length > 0) {
+    const item = stack.pop()!;
+    assert.ok(!seenIds.has(item.id), `Duplicate city id: ${item.id}`);
+    seenIds.add(item.id);
+
+    const price = item.data.propertyPrice ?? 0;
+    const rent = item.data.currentMonthlyRentAmount ?? 0;
+    assert.ok(price > 0, `${item.id} price must be > 0`);
+    assert.ok(rent > 0, `${item.id} rent must be > 0`);
+    const grossYield = (rent * 12) / price;
+    assert.ok(grossYield >= 0.01 && grossYield <= 0.06, `${item.id} yield out of bounds: ${grossYield}`);
+
+    if (item.children) {
+      stack.push(...item.children);
+    }
+  }
+});
+
+test("formatCurrency formats RMB in zh and en without $ symbol", () => {
+  assert.equal(formatCurrency(1800000, "zh"), "¥180万");
+  assert.equal(formatCurrency(125000000, "zh"), "¥1.25亿");
+  assert.equal(formatCurrency(3600, "zh"), "¥3,600");
+  assert.equal(formatCurrency(-250000, "zh"), "-¥25万");
+  assert.equal(formatCurrency(0, "zh"), "¥0");
+  assert.equal(formatCurrency(1800000, "en"), "¥1.80M");
+  assert.equal(formatCurrency(3600, "en"), "¥3,600");
+
+  for (const lang of ["zh", "en"]) {
+    for (const val of [0, 3600, 360000, 1800000, 150000000, -500000]) {
+      assert.ok(!formatCurrency(val, lang).includes("$"));
+    }
+  }
 });

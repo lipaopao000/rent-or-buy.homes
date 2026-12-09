@@ -3,45 +3,40 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://rent-or-buy.homes"),
   title: {
-    default: "Buy vs. Rent Calculator | rent-or-buy.homes",
-    template: "%s | rent-or-buy.homes",
+    default: "买房还是租房计算器（中国及成都版）| rent-or-buy.homes",
+    template: "%s | 买房还是租房计算器",
   },
   description:
-    "Compare buying vs renting with transparent assumptions, taxes, and opportunity-cost investing scenarios.",
-  applicationName: "rent-or-buy.homes",
-  alternates: {
-    canonical: "/",
-  },
+    "基于中国房贷利率（LPR/公积金/等额本息与等额本金）、契税、满五唯一免税及成都与主要城市参考数据，对比买房与租房长期净资产。",
+  applicationName: "买房还是租房计算器",
   keywords: [
-    "buy vs rent calculator",
-    "rent vs buy",
-    "home affordability",
-    "mortgage vs rent",
-    "financial planning",
-    "real estate calculator",
+    "买房还是租房计算器",
+    "成都买房租房对比",
+    "租售比计算器",
+    "房贷计算器",
+    "等额本息",
+    "等额本金",
+    "成都房价",
+    "财务规划",
   ],
   openGraph: {
     type: "website",
-    url: "/",
-    siteName: "rent-or-buy.homes",
-    title: "Buy vs. Rent Calculator | rent-or-buy.homes",
-    description:
-      "Instantly compare long-term net worth outcomes between buying and renting with transparent assumptions.",
+    siteName: "买房还是租房计算器（中国版）",
+    title: "买房还是租房计算器（中国及成都版）",
+    description: "一键对比成都及国内主要城市买房与租房投资在 10–30 年后的真实净资产差异。",
     images: [
       {
         url: "/title3.png",
-        alt: "rent-or-buy.homes calculator preview",
+        alt: "买房还是租房计算器预览",
       },
     ],
-    locale: "en_US",
+    locale: "zh_CN",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Buy vs. Rent Calculator | rent-or-buy.homes",
-    description:
-      "See whether buying or renting leaves you with higher net worth across 10-30 year scenarios.",
+    title: "买房还是租房计算器（中国及成都版）",
+    description: "基于中国与成都房产市场数据，算清 10–30 年后买房还是租房让你更富有。",
     images: ["/title3.png"],
   },
   robots: {
@@ -68,7 +63,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="zh-CN" suppressHydrationWarning>
       <head>
         <link
           rel="stylesheet"

@@ -2,9 +2,9 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "rent-or-buy.homes",
-    short_name: "RentOrBuy",
-    description: "Compare buying and renting outcomes with transparent long-term financial projections.",
+    name: "买房还是租房计算器（中国版）",
+    short_name: "买房or租房",
+    description: "基于中国城市与成都各区市场数据，对比买房与租房长期净资产。",
     start_url: "/",
     display: "standalone",
     background_color: "#f8fafc",

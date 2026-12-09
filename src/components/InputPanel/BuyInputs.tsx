@@ -4,10 +4,19 @@ import { useApp, type BuyInputs as BuyInputsType } from "../../contexts";
 import {
   useInputHandlers,
   formatCurrency,
+  formatSliderCurrency,
   parseFormattedNumber,
   type InputValidationConfig,
 } from "../../lib/inputUtils";
-import { SLIDER_LIMITS, MORTGAGE_TERMS, isValidMortgageTerm, TAX_RATES, VALIDATION_LIMITS } from "../../lib/constants";
+import {
+  SLIDER_LIMITS,
+  MORTGAGE_TERMS,
+  MORTGAGE_RATE_PRESETS,
+  REPAYMENT_METHODS,
+  isValidMortgageTerm,
+  TAX_RATES,
+  VALIDATION_LIMITS,
+} from "../../lib/constants";
 import { SliderInput, ButtonGroup } from "./shared";
 import CalculationStatus from "./CalculationStatus";
 
@@ -16,13 +25,13 @@ interface BuyInputsProps {
 }
 
 export default function BuyInputs({ onSwitchToRent }: BuyInputsProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { state, updateBuyInput } = useApp();
   const { buyInputs } = state;
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [mortgageTermDraft, setMortgageTermDraft] = useState<string | null>(null);
-  const mortgageTermInvalid = mortgageTermDraft !== null && mortgageTermDraft !== "" &&
-    !isValidMortgageTerm(Number(mortgageTermDraft));
+  const mortgageTermInvalid =
+    mortgageTermDraft !== null && mortgageTermDraft !== "" && !isValidMortgageTerm(Number(mortgageTermDraft));
 
   const validationConfig: InputValidationConfig<BuyInputsType> = {
     propertyPrice: VALIDATION_LIMITS.PROPERTY_PRICE,
@@ -35,7 +44,7 @@ export default function BuyInputs({ onSwitchToRent }: BuyInputsProps) {
     marginalTaxRate: VALIDATION_LIMITS.PERCENTAGE,
     longTermCapitalGainsTaxRateProperty: VALIDATION_LIMITS.PERCENTAGE,
     mortgageInterestRateAnnual: VALIDATION_LIMITS.POSITIVE_NUMBER,
-    homeAppreciationCagr: VALIDATION_LIMITS.POSITIVE_NUMBER,
+    homeAppreciationCagr: VALIDATION_LIMITS.GROWTH_RATE,
   };
 
   const { handleInputChange, handleNumberInputChange, handleNumberInputBlur, getDisplayValue, formatDisplayValue } =
@@ -57,8 +66,8 @@ export default function BuyInputs({ onSwitchToRent }: BuyInputsProps) {
           min,
           max,
           step: SLIDER_LIMITS.PROPERTY_PRICE.STEP,
-          minLabel: min < 1000000 ? `$${Math.round(min / 1000)}K` : `$${(min / 1000000).toFixed(1)}M`,
-          maxLabel: max < 1000000 ? `$${Math.round(max / 1000)}K` : `$${(max / 1000000).toFixed(1)}M`,
+          minLabel: formatSliderCurrency(min, i18n.language),
+          maxLabel: formatSliderCurrency(max, i18n.language),
         };
       }
       case "mortgageInterestRateAnnual": {
@@ -99,7 +108,7 @@ export default function BuyInputs({ onSwitchToRent }: BuyInputsProps) {
         <div className="flex justify-between items-center mb-3">
           <label className="text-sm font-medium text-dark-700">{t("inputs.buy.homePrice")}</label>
           <div className="flex items-center space-x-2">
-            <span className="text-xs text-dark-500">$</span>
+            <span className="text-xs text-dark-500">¥</span>
             <input
               type="text"
               value={formatDisplayValue("propertyPrice", ["propertyPrice", "hoaFeeAnnual"])}
@@ -109,7 +118,7 @@ export default function BuyInputs({ onSwitchToRent }: BuyInputsProps) {
               }}
               onBlur={() => handleNumberInputBlur("propertyPrice", (val) => parseFormattedNumber(val))}
               className="w-28 px-2 py-1 text-sm font-semibold text-primary-700 bg-primary-100 border border-primary-200 rounded-lg focus:outline-none text-center"
-              placeholder="2,500,000"
+              placeholder="1,800,000"
             />
           </div>
         </div>
@@ -119,11 +128,11 @@ export default function BuyInputs({ onSwitchToRent }: BuyInputsProps) {
             <SliderInput
               value={buyInputs.propertyPrice}
               onChange={(value) => handleInputChange("propertyPrice", value)}
-              min={limits?.min || SLIDER_LIMITS.PROPERTY_PRICE.MIN}
-              max={limits?.max || SLIDER_LIMITS.PROPERTY_PRICE.MAX}
-              step={limits?.step || SLIDER_LIMITS.PROPERTY_PRICE.STEP}
-              minLabel={limits?.minLabel || "$100K"}
-              maxLabel={limits?.maxLabel || "$10M"}
+              min={limits?.min ?? SLIDER_LIMITS.PROPERTY_PRICE.MIN}
+              max={limits?.max ?? SLIDER_LIMITS.PROPERTY_PRICE.MAX}
+              step={limits?.step ?? SLIDER_LIMITS.PROPERTY_PRICE.STEP}
+              minLabel={limits?.minLabel ?? formatSliderCurrency(SLIDER_LIMITS.PROPERTY_PRICE.MIN, i18n.language)}
+              maxLabel={limits?.maxLabel ?? formatSliderCurrency(SLIDER_LIMITS.PROPERTY_PRICE.MAX, i18n.language)}
             />
           );
         })()}
@@ -145,7 +154,9 @@ export default function BuyInputs({ onSwitchToRent }: BuyInputsProps) {
               step="1"
             />
             <span className="text-xs text-dark-500">%</span>
-            <span className="text-xs text-dark-400">({formatCurrency(calculateDownPaymentAmount())})</span>
+            <span className="text-xs text-dark-400">
+              ({formatCurrency(calculateDownPaymentAmount(), i18n.language)})
+            </span>
           </div>
         </div>
         <SliderInput
@@ -173,7 +184,7 @@ export default function BuyInputs({ onSwitchToRent }: BuyInputsProps) {
               onBlur={() => handleNumberInputBlur("mortgageInterestRateAnnual", (val) => Number(val))}
               className="w-16 px-2 py-1 text-sm font-semibold text-primary-700 bg-primary-100 border border-primary-200 rounded-lg focus:outline-none text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
               min="0"
-              step="0.25"
+              step="0.05"
             />
             <span className="text-xs text-dark-500">%</span>
           </div>
@@ -184,20 +195,36 @@ export default function BuyInputs({ onSwitchToRent }: BuyInputsProps) {
             <>
               <input
                 type="range"
-                min={limits?.min || 0}
-                max={limits?.max || 10}
+                min={limits?.min ?? 0}
+                max={limits?.max ?? 8}
                 value={buyInputs.mortgageInterestRateAnnual}
-                step="0.25"
+                step="0.05"
                 className="custom-range"
                 onChange={(e) => handleInputChange("mortgageInterestRateAnnual", Number(e.target.value))}
               />
               <div className="flex justify-between text-xs text-dark-400 mt-1">
-                <span>{limits?.minLabel || "0%"}</span>
-                <span>{limits?.maxLabel || "10%"}</span>
+                <span>{limits?.minLabel ?? "0%"}</span>
+                <span>{limits?.maxLabel ?? "8%"}</span>
               </div>
             </>
           );
         })()}
+        <div className="grid grid-cols-2 gap-1.5 mt-2">
+          {MORTGAGE_RATE_PRESETS.map((preset) => (
+            <button
+              key={preset.id}
+              type="button"
+              onClick={() => handleInputChange("mortgageInterestRateAnnual", preset.rate)}
+              className={`px-2 py-1 rounded-md text-[11px] font-medium transition-colors ${
+                Math.abs(buyInputs.mortgageInterestRateAnnual - preset.rate) < 0.01
+                  ? "bg-primary-500 text-white"
+                  : "bg-gray-100 text-dark-600 hover:bg-gray-200"
+              }`}
+            >
+              {t(`inputs.buy.ratePresets.${preset.id}`)}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Mortgage Term */}
@@ -246,6 +273,22 @@ export default function BuyInputs({ onSwitchToRent }: BuyInputsProps) {
         />
       </div>
 
+      {/* Repayment Method */}
+      <div>
+        <div className="flex justify-between items-center mb-2">
+          <label className="text-sm font-medium text-dark-700">{t("inputs.buy.repaymentMethod")}</label>
+        </div>
+        <ButtonGroup
+          options={REPAYMENT_METHODS.map((method) => ({
+            value: method,
+            label: method === "equal_payment" ? t("inputs.buy.equalPayment") : t("inputs.buy.equalPrincipal"),
+          }))}
+          value={buyInputs.repaymentMethod ?? "equal_payment"}
+          onChange={(value) => handleInputChange("repaymentMethod", value)}
+          className="grid grid-cols-2 gap-2"
+        />
+      </div>
+
       {/* Expected Annual Home Appreciation */}
       <div>
         <div className="flex justify-between items-center mb-3">
@@ -259,7 +302,8 @@ export default function BuyInputs({ onSwitchToRent }: BuyInputsProps) {
               }}
               onBlur={() => handleNumberInputBlur("homeAppreciationCagr", (val) => Number(val))}
               className="w-16 px-2 py-1 text-sm font-semibold text-primary-700 bg-primary-100 border border-primary-200 rounded-lg focus:outline-none text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-              min="0"
+              min="-20"
+              max="50"
               step="0.5"
             />
             <span className="text-xs text-dark-500">%</span>
@@ -271,16 +315,16 @@ export default function BuyInputs({ onSwitchToRent }: BuyInputsProps) {
             <>
               <input
                 type="range"
-                min={limits?.min || 0}
-                max={limits?.max || 10}
+                min={limits?.min ?? -5}
+                max={limits?.max ?? 10}
                 value={buyInputs.homeAppreciationCagr}
                 step="0.5"
                 className="custom-range"
                 onChange={(e) => handleInputChange("homeAppreciationCagr", Number(e.target.value))}
               />
               <div className="flex justify-between text-xs text-dark-400 mt-1">
-                <span>{limits?.minLabel || "0%"}</span>
-                <span>{limits?.maxLabel || "10%"}</span>
+                <span>{limits?.minLabel ?? "-5%"}</span>
+                <span>{limits?.maxLabel ?? "10%"}</span>
               </div>
             </>
           );
@@ -295,7 +339,10 @@ export default function BuyInputs({ onSwitchToRent }: BuyInputsProps) {
           className="flex w-full items-center justify-between text-dark-600 hover:text-primary-600 transition focus:outline-none rounded px-1"
         >
           <span className="font-medium text-sm">{t("inputs.buy.advancedOptions")}</span>
-          <i className={`fas fa-chevron-down text-xs transition-transform duration-200 ${showAdvanced ? "rotate-180" : ""}`} aria-hidden="true"></i>
+          <i
+            className={`fas fa-chevron-down text-xs transition-transform duration-200 ${showAdvanced ? "rotate-180" : ""}`}
+            aria-hidden="true"
+          ></i>
         </button>
 
         {/* Advanced Options Content */}
@@ -310,8 +357,8 @@ export default function BuyInputs({ onSwitchToRent }: BuyInputsProps) {
                 {t("inputs.buy.closingCosts")}
                 <div className="relative group ml-1">
                   <i className="fas fa-info-circle text-primary-400 text-xs"></i>
-                  <div className="absolute bottom-full mb-2 left-1/2 transform -translate-x-1/2 w-52 p-2 bg-dark-700 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none z-10">
-                    As a % of property price (e.g., loan origination, title, and other closing costs).
+                  <div className="absolute bottom-full mb-2 left-1/2 transform -translate-x-1/2 w-56 p-2 bg-dark-700 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none z-10">
+                    {t("inputs.buy.closingCostsTip")}
                   </div>
                 </div>
               </label>
@@ -319,6 +366,7 @@ export default function BuyInputs({ onSwitchToRent }: BuyInputsProps) {
                 <input
                   type="number"
                   value={getDisplayValue("closingCostsPercentageBuy")}
+                  step="0.1"
                   onChange={(e) =>
                     handleNumberInputChange("closingCostsPercentageBuy", e.target.value, (val) => Number(val))
                   }
@@ -337,8 +385,8 @@ export default function BuyInputs({ onSwitchToRent }: BuyInputsProps) {
                 {t("inputs.buy.sellingCosts")}
                 <div className="relative group ml-1">
                   <i className="fas fa-info-circle text-primary-400 text-xs"></i>
-                  <div className="absolute bottom-full mb-2 left-1/2 transform -translate-x-1/2 w-52 p-2 bg-dark-700 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none z-10">
-                    As a % of future sale price (e.g., agent commissions).
+                  <div className="absolute bottom-full mb-2 left-1/2 transform -translate-x-1/2 w-56 p-2 bg-dark-700 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none z-10">
+                    {t("inputs.buy.sellingCostsTip")}
                   </div>
                 </div>
               </label>
@@ -346,6 +394,7 @@ export default function BuyInputs({ onSwitchToRent }: BuyInputsProps) {
                 <input
                   type="number"
                   value={getDisplayValue("sellingCostsPercentageSell")}
+                  step="0.1"
                   onChange={(e) =>
                     handleNumberInputChange("sellingCostsPercentageSell", e.target.value, (val) => Number(val))
                   }
@@ -367,8 +416,8 @@ export default function BuyInputs({ onSwitchToRent }: BuyInputsProps) {
                 {t("inputs.buy.propertyTax")}
                 <div className="relative group ml-1">
                   <i className="fas fa-info-circle text-primary-400 text-xs"></i>
-                  <div className="absolute bottom-full mb-2 left-1/2 transform -translate-x-1/2 w-52 p-2 bg-dark-700 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none z-10">
-                    As a % of the property's assessed value each year.
+                  <div className="absolute bottom-full mb-2 left-1/2 transform -translate-x-1/2 w-56 p-2 bg-dark-700 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none z-10">
+                    {t("inputs.buy.propertyTaxTip")}
                   </div>
                 </div>
               </label>
@@ -389,14 +438,14 @@ export default function BuyInputs({ onSwitchToRent }: BuyInputsProps) {
               </div>
             </div>
 
-            {/* Insurance & Maintenance */}
+            {/* Maintenance & Depreciation */}
             <div className="flex justify-between items-center">
               <label className="text-xs font-medium text-dark-600 flex items-center">
                 {t("inputs.buy.insuranceMaintenance")}
                 <div className="relative group ml-1">
                   <i className="fas fa-info-circle text-primary-400 text-xs"></i>
-                  <div className="absolute bottom-full mb-2 left-1/2 transform -translate-x-1/2 w-52 p-2 bg-dark-700 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none z-10">
-                    Combined estimate as a % of the property's value each year.
+                  <div className="absolute bottom-full mb-2 left-1/2 transform -translate-x-1/2 w-56 p-2 bg-dark-700 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none z-10">
+                    {t("inputs.buy.insuranceMaintenanceTip")}
                   </div>
                 </div>
               </label>
@@ -417,11 +466,19 @@ export default function BuyInputs({ onSwitchToRent }: BuyInputsProps) {
               </div>
             </div>
 
-            {/* HOA Fee */}
+            {/* Annual Property Management Fee */}
             <div className="flex justify-between items-center">
-              <label className="text-xs font-medium text-dark-600">{t("inputs.buy.hoaFee")}</label>
+              <label className="text-xs font-medium text-dark-600 flex items-center">
+                {t("inputs.buy.hoaFee")}
+                <div className="relative group ml-1">
+                  <i className="fas fa-info-circle text-primary-400 text-xs"></i>
+                  <div className="absolute bottom-full mb-2 left-1/2 transform -translate-x-1/2 w-56 p-2 bg-dark-700 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none z-10">
+                    {t("inputs.buy.hoaFeeTip")}
+                  </div>
+                </div>
+              </label>
               <div className="flex space-x-2 items-center">
-                <span className="text-xs text-dark-500">$</span>
+                <span className="text-xs text-dark-500">¥</span>
                 <input
                   type="text"
                   value={formatDisplayValue("hoaFeeAnnual", ["propertyPrice", "hoaFeeAnnual"])}
@@ -432,8 +489,8 @@ export default function BuyInputs({ onSwitchToRent }: BuyInputsProps) {
                     }
                   }}
                   onBlur={() => handleNumberInputBlur("hoaFeeAnnual", (val) => parseFormattedNumber(val))}
-                  className="w-14 p-1 text-xs text-center border border-gray-200 rounded-lg focus:outline-none bg-white"
-                  placeholder="5,000"
+                  className="w-20 p-1 text-xs text-center border border-gray-200 rounded-lg focus:outline-none bg-white"
+                  placeholder="3,600"
                 />
               </div>
             </div>
@@ -441,39 +498,14 @@ export default function BuyInputs({ onSwitchToRent }: BuyInputsProps) {
             {/* Tax Implications Section */}
             <div className="text-xs font-semibold text-dark-600 mb-2 mt-4">{t("inputs.buy.taxImplications")}</div>
 
-            {/* Marginal Tax Rate */}
-            <div className="flex justify-between items-center">
-              <label className="text-xs font-medium text-dark-600 flex items-center">
-                {t("inputs.buy.marginalTaxRate")}
-                <div className="relative group ml-1">
-                  <i className="fas fa-info-circle text-primary-400 text-xs"></i>
-                  <div className="absolute bottom-full mb-2 left-1/2 transform -translate-x-1/2 w-60 p-2 bg-dark-700 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none z-10">
-                    Your combined federal and state rate. Used to estimate mortgage interest deduction benefits.
-                  </div>
-                </div>
-              </label>
-              <div className="flex space-x-2 items-center">
-                <input
-                  type="number"
-                  value={getDisplayValue("marginalTaxRate")}
-                  onChange={(e) => handleNumberInputChange("marginalTaxRate", e.target.value, (val) => Number(val))}
-                  onBlur={() => handleNumberInputBlur("marginalTaxRate", (val) => Number(val))}
-                  className="w-14 p-1 text-xs text-center border border-gray-200 rounded-lg focus:outline-none bg-white"
-                  min="0"
-                  max="100"
-                />
-                <span className="text-xs text-dark-500">%</span>
-              </div>
-            </div>
-
             {/* Mortgage Interest Deduction Toggle */}
             <div className="flex justify-between items-center">
               <label className="text-xs font-medium text-dark-600 flex items-center">
                 {t("inputs.buy.mortgageDeduction")}
                 <div className="relative group ml-1">
                   <i className="fas fa-info-circle text-primary-400 text-xs"></i>
-                  <div className="absolute bottom-full mb-2 left-1/2 transform -translate-x-1/2 w-60 p-2 bg-dark-700 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none z-10">
-                    If you itemize deductions on your tax return, you can deduct the interest paid on your mortgage.
+                  <div className="absolute bottom-full mb-2 left-1/2 transform -translate-x-1/2 w-64 p-2 bg-dark-700 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none z-10">
+                    {t("inputs.buy.mortgageDeductionTip")}
                   </div>
                 </div>
               </label>
@@ -501,75 +533,47 @@ export default function BuyInputs({ onSwitchToRent }: BuyInputsProps) {
               </div>
             </div>
 
-            {/* Capital Gains Tax Rate */}
+            {/* Marginal Tax Rate (shown when deduction enabled) */}
+            {buyInputs.mortgageInterestDeduction && (
+              <div className="flex justify-between items-center">
+                <label className="text-xs font-medium text-dark-600 flex items-center">
+                  {t("inputs.buy.marginalTaxRate")}
+                  <div className="relative group ml-1">
+                    <i className="fas fa-info-circle text-primary-400 text-xs"></i>
+                    <div className="absolute bottom-full mb-2 left-1/2 transform -translate-x-1/2 w-56 p-2 bg-dark-700 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none z-10">
+                      {t("inputs.buy.marginalTaxRateTip")}
+                    </div>
+                  </div>
+                </label>
+                <div className="flex space-x-2 items-center">
+                  <input
+                    type="number"
+                    value={getDisplayValue("marginalTaxRate")}
+                    onChange={(e) => handleNumberInputChange("marginalTaxRate", e.target.value, (val) => Number(val))}
+                    onBlur={() => handleNumberInputBlur("marginalTaxRate", (val) => Number(val))}
+                    className="w-14 p-1 text-xs text-center border border-gray-200 rounded-lg focus:outline-none bg-white"
+                    min="0"
+                    max="100"
+                  />
+                  <span className="text-xs text-dark-500">%</span>
+                </div>
+              </div>
+            )}
+
+            {/* Property Sale Tax Rate */}
             <div>
               <div className="flex justify-between mb-2">
                 <label className="text-xs font-medium text-dark-600 flex items-center">
                   {t("inputs.buy.capitalGainsTax")}
                   <div className="relative group ml-1">
                     <i className="fas fa-info-circle text-primary-400 text-xs"></i>
-                    <div className="absolute bottom-full mb-2 left-1/2 transform -translate-x-1/2 w-96 p-3 bg-dark-800 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none z-10 max-h-96 overflow-y-auto">
-                      <p className="mb-2">
-                        Tax rate on profits when property is sold. Based on your income and filing status:
-                      </p>
-                      <table className="w-full text-xs border-collapse">
-                        <thead className="bg-dark-700">
-                          <tr>
-                            <th className="p-1 text-left">Filing Status</th>
-                            <th className="p-1 text-left">Income Range</th>
-                            <th className="p-1 text-right">Rate</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          <tr className="border-b border-dark-600">
-                            <td className="p-1 font-medium" rowSpan={4}>
-                              Single
-                            </td>
-                            <td className="p-1">$0 – $48,350</td>
-                            <td className="p-1 text-right">0%</td>
-                          </tr>
-                          <tr className="border-b border-dark-600">
-                            <td className="p-1">$48,351 – $200,000</td>
-                            <td className="p-1 text-right">15%</td>
-                          </tr>
-                          <tr className="border-b border-dark-600">
-                            <td className="p-1">$200,001 – $533,400</td>
-                            <td className="p-1 text-right">18.8%</td>
-                          </tr>
-                          <tr className="border-b border-dark-600">
-                            <td className="p-1">Over $533,400</td>
-                            <td className="p-1 text-right">23.8%</td>
-                          </tr>
-                          <tr className="border-b border-dark-600">
-                            <td className="p-1 font-medium" rowSpan={4}>
-                              Married Filing Jointly
-                            </td>
-                            <td className="p-1">$0 – $96,700</td>
-                            <td className="p-1 text-right">0%</td>
-                          </tr>
-                          <tr className="border-b border-dark-600">
-                            <td className="p-1">$96,701 – $250,000</td>
-                            <td className="p-1 text-right">15%</td>
-                          </tr>
-                          <tr className="border-b border-dark-600">
-                            <td className="p-1">$250,001 – $600,050</td>
-                            <td className="p-1 text-right">18.8%</td>
-                          </tr>
-                          <tr className="border-b border-dark-600">
-                            <td className="p-1">Over $600,050</td>
-                            <td className="p-1 text-right">23.8%</td>
-                          </tr>
-                        </tbody>
-                      </table>
-                      <p className="mt-2 text-xs">
-                        Includes Long-Term Capital Gains Tax + Net Investment Income Tax where applicable.
-                      </p>
+                    <div className="absolute bottom-full mb-2 left-1/2 transform -translate-x-1/2 w-64 p-2 bg-dark-700 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none z-10">
+                      {t("inputs.buy.capitalGainsTaxTip")}
                     </div>
                   </div>
                 </label>
               </div>
 
-              {/* Tax Rate Selection Buttons */}
               <ButtonGroup
                 options={TAX_RATES.CAPITAL_GAINS.map((rate) => ({
                   value: rate,
@@ -580,36 +584,7 @@ export default function BuyInputs({ onSwitchToRent }: BuyInputsProps) {
                 className="grid grid-cols-4 gap-2"
                 buttonClassName="px-2 py-1 rounded-lg text-xs font-medium transition-colors"
                 activeClassName="bg-primary-500 text-white"
-                inactiveClassName="bg-gray-200 text-dark-600 hover:bg-gray-200"
-              />
-            </div>
-
-            {/* Filing Status */}
-            <div>
-              <div className="flex justify-between mb-2">
-                <label className="text-xs font-medium text-dark-600 flex items-center">
-                  {t("inputs.buy.filingStatus")}
-                  <div className="relative group ml-1">
-                    <i className="fas fa-info-circle text-primary-400 text-xs"></i>
-                    <div className="absolute bottom-full mb-2 left-1/2 transform -translate-x-1/2 w-60 p-2 bg-dark-700 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none z-10">
-                      Tax-free capital gains amount for single filers: $250,000. For married filing jointly: $500,000.
-                    </div>
-                  </div>
-                </label>
-              </div>
-
-              {/* Filing Status Selection Buttons */}
-              <ButtonGroup
-                options={[
-                  { value: "Married" as const, label: t("inputs.buy.married") },
-                  { value: "Single" as const, label: t("inputs.buy.single") },
-                ]}
-                value={buyInputs.filingStatus}
-                onChange={(value) => handleInputChange("filingStatus", value)}
-                className="grid grid-cols-2 gap-2"
-                buttonClassName="px-2 py-1 rounded-lg text-xs font-medium transition-colors"
-                activeClassName="bg-primary-500 text-white"
-                inactiveClassName="bg-gray-200 text-dark-600 hover:bg-gray-200"
+                inactiveClassName="bg-gray-200 text-dark-600 hover:bg-gray-300"
               />
             </div>
           </div>

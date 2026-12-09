@@ -1,3 +1,5 @@
+import { formatCurrency as formatRmbCurrency, formatExactCurrency as formatRmbExactCurrency } from "./inputUtils";
+
 /**
  * Centralized Design System
  * Contains all colors, typography, spacing, and styling constants
@@ -306,22 +308,11 @@ export const tooltipStyles = {
 
 export const formatters = {
   currency: (value: number): string => {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(value);
+    return formatRmbExactCurrency(value);
   },
 
-  compactCurrency: (value: number): string => {
-    if (value >= 1000000) {
-      return `$${(value / 1000000).toFixed(1)}M`;
-    } else if (value >= 1000) {
-      return `$${(value / 1000).toFixed(0)}K`;
-    } else {
-      return `$${value.toFixed(0)}`;
-    }
+  compactCurrency: (value: number, language: string = "zh"): string => {
+    return formatRmbCurrency(value, language);
   },
 
   percentage: (value: number): string => {

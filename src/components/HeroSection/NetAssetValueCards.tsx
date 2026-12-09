@@ -54,8 +54,7 @@ export default function NetAssetValueCards() {
   const comparison = calculations.getNetWorthComparison(appSettings.projectionYears, state.appSettings.showCashOut);
   const buyWins = comparison.buy > comparison.rent;
 
-  // Chinese uses 万 (10,000) as the unit
-  const fmt = (amount: number) => (i18n.language === "zh" ? `${(amount / 10000).toFixed(0)}万` : formatCurrency(amount));
+  const fmt = (amount: number) => formatCurrency(amount, i18n.language);
 
   const caption = `${t("hero.netWorth.netWorthIn")} ${appSettings.projectionYears} ${t("hero.netWorth.years")}`;
 

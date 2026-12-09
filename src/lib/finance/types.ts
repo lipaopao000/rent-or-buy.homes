@@ -1,3 +1,7 @@
+import type { RepaymentMethod } from "../constants";
+
+export type { RepaymentMethod };
+
 export interface MortgageDetails {
   monthlyPayment: number;
   totalLoanAmount: number;

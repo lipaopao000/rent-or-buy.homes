@@ -8,6 +8,7 @@ import type { ApexOptions } from "apexcharts";
 import type { Props as ReactApexChartProps } from "react-apexcharts";
 import { useCalculations } from "../../hooks/useCalculations";
 import { theme } from "../../lib/design-system";
+import { formatCurrency as formatRmbCompact } from "../../lib/inputUtils";
 
 const Chart = dynamic(() => import("react-apexcharts"), {
   ssr: false,
@@ -18,7 +19,7 @@ interface CashOutflowChartProps {
 }
 
 export default function CashOutflowChart({ className = "" }: CashOutflowChartProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { results } = useCalculations();
   const [viewMode, setViewMode] = useState<"annual" | "cumulative">("annual");
 
@@ -36,13 +37,11 @@ export default function CashOutflowChart({ className = "" }: CashOutflowChartPro
     const filteredLabels: (string | number)[] = new Array(totalYears).fill("");
 
     if (totalYears <= 20) {
-      // Show every 2 years not starting with 1: 2, 4, 6, 8, 10, 12, 14, 16, 18, 20
       for (let i = 1; i < totalYears; i += 2) {
         filteredLabels[i] = years[i];
       }
     } else {
-      // Show every 5 years starting with 1: 1, 5, 10, 15, 20, 25, 30...
-      filteredLabels[0] = years[0]; // Always show year 1
+      filteredLabels[0] = years[0];
       for (let i = 4; i < totalYears; i += 5) {
         filteredLabels[i] = years[i];
       }
@@ -83,11 +82,9 @@ export default function CashOutflowChart({ className = "" }: CashOutflowChartPro
     const buyOutflow = result.buy.adjustedCashOutflow;
     const rentOutflow = result.rent.cashOutflow;
 
-    // Accumulate base outflows
     buyOnlyRunningTotal += buyOutflow;
     rentOnlyRunningTotal += rentOutflow;
 
-    // Accumulate investments (when one scenario costs more)
     if (rentOutflow > buyOutflow) {
       buyInvestmentRunningTotal += rentOutflow - buyOutflow;
     } else if (buyOutflow > rentOutflow) {
@@ -101,7 +98,7 @@ export default function CashOutflowChart({ className = "" }: CashOutflowChartPro
   }
 
   const { formatters } = theme;
-  const formatValue = formatters.compactCurrency;
+  const formatValue = (value: number) => formatRmbCompact(value, i18n.language);
   const formatCurrency = formatters.currency;
 
   const chartOptions: ApexOptions = {
@@ -178,7 +175,7 @@ export default function CashOutflowChart({ className = "" }: CashOutflowChartPro
     xaxis: {
       categories: years,
       title: {
-        text: t('charts.cashFlow.years'),
+        text: t("charts.cashFlow.years"),
         style: {
           fontSize: theme.chartStyles.axis.titleFontSize,
           fontWeight: theme.chartStyles.axis.fontWeight,
@@ -201,7 +198,7 @@ export default function CashOutflowChart({ className = "" }: CashOutflowChartPro
     },
     yaxis: {
       title: {
-        text: viewMode === "annual" ? t('charts.cashFlow.annualOutflow') : t('charts.cashFlow.cumulativeOutflow'),
+        text: viewMode === "annual" ? t("charts.cashFlow.annualOutflow") : t("charts.cashFlow.cumulativeOutflow"),
         style: {
           fontSize: theme.chartStyles.axis.titleFontSize,
           fontWeight: theme.chartStyles.axis.fontWeight,
@@ -223,7 +220,6 @@ export default function CashOutflowChart({ className = "" }: CashOutflowChartPro
       custom: function ({ series, dataPointIndex, w }) {
         const year = w.globals.categoryLabels[dataPointIndex] || years[dataPointIndex];
 
-        // Both annual and cumulative now use the same 4-series structure
         const buyOnlyValue = series[0][dataPointIndex];
         const buyInvestmentValue = series[1][dataPointIndex];
         const rentOnlyValue = series[2][dataPointIndex];
@@ -242,33 +238,28 @@ export default function CashOutflowChart({ className = "" }: CashOutflowChartPro
           </div>
         `;
 
-        const modeLabel = viewMode === "annual" ? "" : " (Cumulative)";
+        const modeLabel = viewMode === "annual" ? "" : t("charts.cashFlow.cumulativeSuffix");
 
         return `
           <div style="${theme.tooltipStyles.container}">
-            <div style="${theme.tooltipStyles.title}">Year ${year}${modeLabel}</div>
-              
-              ${createTooltipItem(theme.colors.buy.primary, t('charts.cashFlow.series.homeCosts'), buyOnlyValue)}
-              ${
-                buyInvestmentValue > 0
-                  ? createTooltipItem(theme.colors.buy.tertiary, t('charts.cashFlow.series.investmentBuy'), buyInvestmentValue)
-                  : ""
-              }
-              ${createTooltipItem(theme.colors.rent.primary, t('charts.cashFlow.series.rentCosts'), rentOnlyValue)}
-              ${
-                rentInvestmentValue > 0
-                  ? createTooltipItem(theme.colors.rent.tertiary, t('charts.cashFlow.series.investmentRent'), rentInvestmentValue)
-                  : ""
-              }
-              
-              <div style="${theme.tooltipStyles.separator}">
-                <div style="color: ${
-                  theme.colors.buy.primary
-                }; margin-bottom: 2px;">🏠 Total Buy Scenario: ${formatCurrency(totalBuyValue)}</div>
-                <div style="color: ${theme.colors.rent.primary};">🏠 Total Rent Scenario: ${formatCurrency(
-          totalRentValue
-        )}</div>
-              </div>
+            <div style="${theme.tooltipStyles.title}">${t("charts.cashFlow.yearPrefix")}${year}${t("charts.cashFlow.yearSuffix")}${modeLabel}</div>
+
+            ${createTooltipItem(theme.colors.buy.primary, t("charts.cashFlow.series.homeCosts"), buyOnlyValue)}
+            ${
+              buyInvestmentValue > 0
+                ? createTooltipItem(theme.colors.buy.tertiary, t("charts.cashFlow.series.investmentBuy"), buyInvestmentValue)
+                : ""
+            }
+            ${createTooltipItem(theme.colors.rent.primary, t("charts.cashFlow.series.rentCosts"), rentOnlyValue)}
+            ${
+              rentInvestmentValue > 0
+                ? createTooltipItem(theme.colors.rent.tertiary, t("charts.cashFlow.series.investmentRent"), rentInvestmentValue)
+                : ""
+            }
+
+            <div style="${theme.tooltipStyles.separator}">
+              <div style="color: ${theme.colors.buy.primary}; margin-bottom: 2px;">🏠 ${t("charts.cashFlow.totalBuy")}: ${formatCurrency(totalBuyValue)}</div>
+              <div style="color: ${theme.colors.rent.primary};">📈 ${t("charts.cashFlow.totalRent")}: ${formatCurrency(totalRentValue)}</div>
             </div>
           </div>
         `;
@@ -336,7 +327,7 @@ export default function CashOutflowChart({ className = "" }: CashOutflowChartPro
           },
           yaxis: {
             title: {
-              text: viewMode === "annual" ? t('charts.cashFlow.annualOutflow') : t('charts.cashFlow.cumulativeOutflow'),
+              text: viewMode === "annual" ? t("charts.cashFlow.annualOutflow") : t("charts.cashFlow.cumulativeOutflow"),
               style: {
                 fontSize: "12px",
                 fontWeight: theme.chartStyles.axis.fontWeight,
@@ -354,7 +345,7 @@ export default function CashOutflowChart({ className = "" }: CashOutflowChartPro
           xaxis: {
             categories: getFilteredYearLabels(years),
             title: {
-              text: t('charts.cashFlow.years'),
+              text: t("charts.cashFlow.years"),
               style: {
                 fontSize: "11px",
                 fontWeight: theme.chartStyles.axis.fontWeight,
@@ -379,44 +370,44 @@ export default function CashOutflowChart({ className = "" }: CashOutflowChartPro
     viewMode === "annual"
       ? [
           {
-            name: t('charts.cashFlow.series.homeCosts'),
+            name: t("charts.cashFlow.series.homeCosts"),
             data: buyOnlyData,
             group: "buy",
           },
           {
-            name: t('charts.cashFlow.series.investmentBuy'),
+            name: t("charts.cashFlow.series.investmentBuy"),
             data: buyInvestmentData,
             group: "buy",
           },
           {
-            name: t('charts.cashFlow.series.rentCosts'),
+            name: t("charts.cashFlow.series.rentCosts"),
             data: rentOnlyData,
             group: "rent",
           },
           {
-            name: t('charts.cashFlow.series.investmentRent'),
+            name: t("charts.cashFlow.series.investmentRent"),
             data: rentInvestmentData,
             group: "rent",
           },
         ]
       : [
           {
-            name: t('charts.cashFlow.series.homeCosts'),
+            name: t("charts.cashFlow.series.homeCosts"),
             data: buyCumulativeOnlyData,
             group: "buy",
           },
           {
-            name: t('charts.cashFlow.series.investmentBuy'),
+            name: t("charts.cashFlow.series.investmentBuy"),
             data: buyCumulativeInvestmentData,
             group: "buy",
           },
           {
-            name: t('charts.cashFlow.series.rentCosts'),
+            name: t("charts.cashFlow.series.rentCosts"),
             data: rentCumulativeOnlyData,
             group: "rent",
           },
           {
-            name: t('charts.cashFlow.series.investmentRent'),
+            name: t("charts.cashFlow.series.investmentRent"),
             data: rentCumulativeInvestmentData,
             group: "rent",
           },
@@ -426,11 +417,11 @@ export default function CashOutflowChart({ className = "" }: CashOutflowChartPro
     <div className={`card p-6 ${className}`}>
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6">
         <div>
-          <h3 className="text-xl font-semibold text-dark-800 mb-2">{t('charts.cashFlow.title')}</h3>
+          <h3 className="text-xl font-semibold text-dark-800 mb-2">{t("charts.cashFlow.title")}</h3>
           <p className="text-sm text-dark-500">
             {viewMode === "annual"
-              ? t('charts.cashFlow.annualDescription')
-              : t('charts.cashFlow.cumulativeDescription')}
+              ? t("charts.cashFlow.annualDescription")
+              : t("charts.cashFlow.cumulativeDescription")}
           </p>
         </div>
 
@@ -441,19 +432,23 @@ export default function CashOutflowChart({ className = "" }: CashOutflowChartPro
               onClick={() => setViewMode("annual")}
               aria-pressed={viewMode === "annual"}
               className={`px-3 py-1 text-sm font-medium rounded-md transition-colors focus:outline-none ${
-                viewMode === "annual" ? "bg-white text-gray-900 shadow-sm" : "text-gray-600 hover:text-gray-900 active:bg-gray-200"
+                viewMode === "annual"
+                  ? "bg-white text-gray-900 shadow-sm"
+                  : "text-gray-600 hover:text-gray-900 active:bg-gray-200"
               }`}
             >
-              {t('charts.cashFlow.viewModes.annual')}
+              {t("charts.cashFlow.viewModes.annual")}
             </button>
             <button
               onClick={() => setViewMode("cumulative")}
               aria-pressed={viewMode === "cumulative"}
               className={`px-3 py-1 text-sm font-medium rounded-md transition-colors focus:outline-none ${
-                viewMode === "cumulative" ? "bg-white text-gray-900 shadow-sm" : "text-gray-600 hover:text-gray-900 active:bg-gray-200"
+                viewMode === "cumulative"
+                  ? "bg-white text-gray-900 shadow-sm"
+                  : "text-gray-600 hover:text-gray-900 active:bg-gray-200"
               }`}
             >
-              {t('charts.cashFlow.viewModes.cumulative')}
+              {t("charts.cashFlow.viewModes.cumulative")}
             </button>
           </div>
         </div>
@@ -465,10 +460,10 @@ export default function CashOutflowChart({ className = "" }: CashOutflowChartPro
 
       <div className="mt-4 p-4 bg-gray-50 rounded-lg">
         <p className="text-xs text-dark-600">
-          <strong>{t('charts.cashFlow.explanationTitle')}</strong>{" "}
+          <strong>{t("charts.cashFlow.explanationTitle")}</strong>{" "}
           {viewMode === "annual"
-            ? t('charts.cashFlow.annualExplanation')
-            : t('charts.cashFlow.cumulativeExplanation')}
+            ? t("charts.cashFlow.annualExplanation")
+            : t("charts.cashFlow.cumulativeExplanation")}
         </p>
       </div>
     </div>

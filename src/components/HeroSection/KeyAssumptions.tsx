@@ -20,12 +20,14 @@ function Item({ label, value, icon }: { label: string; value: string; icon: stri
 }
 
 export default function KeyAssumptions() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { state } = useApp();
   const { buyInputs, rentInputs } = state;
   const [isExpanded, setIsExpanded] = useState(false);
 
   const investmentReturn = getInvestmentReturnRate(rentInputs);
+  const perYear = t("hero.assumptions.perYear");
+  const perMonth = t("hero.assumptions.perMonth");
 
   // Set initial expanded state based on screen size
   useEffect(() => {
@@ -57,25 +59,37 @@ export default function KeyAssumptions() {
         }`}
       >
         <dl>
-          <Item icon="fa-home text-primary-500" label={t("hero.assumptions.homeValue")} value={formatCurrency(buyInputs.propertyPrice)} />
-          <Item icon="fa-coins text-primary-500" label={t("hero.assumptions.downPayment")} value={formatPercentage(buyInputs.downPaymentPercentage)} />
+          <Item
+            icon="fa-home text-primary-500"
+            label={t("hero.assumptions.homeValue")}
+            value={formatCurrency(buyInputs.propertyPrice, i18n.language)}
+          />
+          <Item
+            icon="fa-coins text-primary-500"
+            label={t("hero.assumptions.downPayment")}
+            value={formatPercentage(buyInputs.downPaymentPercentage)}
+          />
           <Item
             icon="fa-arrow-trend-up text-primary-500"
             label={t("hero.assumptions.homeAppreciation")}
-            value={`${formatPercentage(buyInputs.homeAppreciationCagr)}/yr`}
+            value={`${formatPercentage(buyInputs.homeAppreciationCagr)}${perYear}`}
           />
         </dl>
         <dl>
           <Item
             icon="fa-building text-secondary-500"
             label={t("hero.assumptions.currentRent")}
-            value={`${formatCurrency(rentInputs.currentMonthlyRentAmount)}/mo`}
+            value={`${formatCurrency(rentInputs.currentMonthlyRentAmount, i18n.language)}${perMonth}`}
           />
-          <Item icon="fa-chart-line text-secondary-500" label={t("hero.assumptions.investmentReturns")} value={`${formatPercentage(investmentReturn)}/yr`} />
+          <Item
+            icon="fa-chart-line text-secondary-500"
+            label={t("hero.assumptions.investmentReturns")}
+            value={`${formatPercentage(investmentReturn)}${perYear}`}
+          />
           <Item
             icon="fa-arrow-trend-up text-secondary-500"
             label={t("hero.assumptions.rentIncrease")}
-            value={`${formatPercentage(rentInputs.rentGrowthRateAnnual)}/yr`}
+            value={`${formatPercentage(rentInputs.rentGrowthRateAnnual)}${perYear}`}
           />
         </dl>
       </div>

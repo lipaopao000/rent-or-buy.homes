@@ -7,21 +7,24 @@
       "rent": "租房",
       "suffix": "？"
     },
-    "description": "比较哪种选择让未来的你更富有",
+    "description": "基于中国城市与成都各区市场数据，算清买房还是租房让你更富有",
     "language": {
-      "english": "🇺🇸 English",
-      "chinese": "🇨🇳 中文"
+      "chinese": "🇨🇳 中文",
+      "english": "🌐 English"
     },
     "github": "GitHub",
-    "githubTitle": "在 GitHub 上查看"
+    "githubTitle": "在 GitHub 上查看项目"
   },
   "hero": {
     "conclusion": {
       "buying": "买房",
-      "renting": "租房"
+      "renting": "租房",
+      "winsByLabel": "领先",
+      "overLabel": "在",
+      "yearsLabel": "年后"
     },
     "timeHorizon": {
-      "label": "查看未来：",
+      "label": "预测周期：",
       "options": {
         "10": "10年",
         "15": "15年",
@@ -33,19 +36,21 @@
       "buyPrefix": "如果你今天购买一套",
       "buyMiddle": "的房子（首付",
       "buyDownPayment": "），在",
-      "buyMiddle2": "年后增值到",
+      "buyMiddle2": "年后市值变为",
       "buySuffix": "，你的净资产将达到",
       "rentPrefix": "如果你每月支付",
-      "rentSuffix": "租金并投资差额，你的净资产将达到"
+      "rentSuffix": "租金并将差额用于投资，你的净资产将达到"
     },
     "assumptions": {
       "title": "关键假设",
-      "homeValue": "当前房屋价格：",
-      "currentRent": "当前租金：",
+      "homeValue": "房屋总价：",
+      "currentRent": "当前月租：",
       "downPayment": "首付比例：",
-      "investmentReturns": "投资回报：",
+      "investmentReturns": "年化投资回报：",
       "homeAppreciation": "年房价涨幅：",
-      "rentIncrease": "年租金涨幅："
+      "rentIncrease": "年租金涨幅：",
+      "perYear": "/年",
+      "perMonth": "/月"
     },
     "netWorth": {
       "buyTitle": "买房",
@@ -53,20 +58,20 @@
       "netWorthIn": "净资产（",
       "years": "年后）",
       "buyExplanation": {
-        "youOwn": "你有一套价值",
+        "youOwn": "你有一套市值",
         "homeAndOwe": "的房子，剩余",
-        "onMortgage": "房贷未还清",
+        "onMortgage": "房贷本金未还",
         "alsoInvested": "你还累计投资了",
-        "nowWorth": "，现在价值"
+        "nowWorth": "，当前市值"
       },
       "rentExplanation": {
         "youInvested": "你累计投资了",
-        "nowWorth": "，现在价值"
+        "nowWorth": "，当前市值"
       },
       "ahead": "领先"
     },
     "cta": {
-      "editInputs": "编辑输入参数"
+      "editInputs": "调整参数"
     },
     "methodology": {
       "button": "计算方法",
@@ -74,100 +79,117 @@
       "buttonPrompt": "这是如何计算的？",
       "title": "计算方法说明",
       "closeButton": "明白了",
-      "intro": "我们的计算器使用\"同样的钱投入，看谁最终更富有\"的对比方法，确保买房和租房之间的公平比较。",
+      "intro": "本计算器采用「相同现金投入，比较长期净资产」的原则，确保中国城市语境下买房与租房之间的公平对比。",
       "corePrinciple": {
         "title": "核心原则",
-        "description": "两种选择假设总现金支出相同。当某一年一种选择的成本更低时，节省的资金会自动用于投资。这种方法捕捉了每个决策的真实机会成本。"
+        "description": "两种方案假设每年的总现金投入完全一致。当某一年一种方案的总支出更低时，节省下来的差额会自动计入该方案的金融资产投资，从而准确反映首付与月供的机会成本。"
       },
       "howItWorks": {
         "title": "计算逻辑",
         "step1": {
-          "title": "追踪所有现金支出",
-          "description": "我们计算两种选择下你的每一笔支出：",
-          "buyItems": "买房：首付、过户费、房贷（本金 + 利息）、房产税、保险、维护费、HOA 管理费",
-          "rentItems": "租房：月租金"
+          "title": "统计全部现金支出",
+          "description": "逐年统计买房与租房两套方案下的实际资金流出：",
+          "buyItems": "买房：首付款、买入税费（契税/中介费等）、按揭月供（本金 + 利息）、维护折旧与年度物业费",
+          "rentItems": "租房：每年实际支付的房租"
         },
         "step2": {
-          "title": "投资差额",
-          "description": "每年，成本较低的选择会将省下的差额用于投资。这确保了两种选择的总支出相同，从而实现最终结果的公平比较。"
+          "title": "差额自动再投资",
+          "description": "在任意年份，现金支出更少的一方将省下的差额全部投入预设的理财/指数资产中复利增值，使两条路径每年总现金流出严格相等。"
         },
         "step3": {
-          "title": "计算最终净资产",
-          "description": "在你选择的时间范围结束时，我们计算每种选择的净资产：买房场景为房产价值减去剩余房贷余额（加上任何额外投资），租房场景为投资组合价值。两个值都考虑了相应的税费。"
+          "title": "期末结算净资产",
+          "description": "在预测周期结束时，买房净资产 = 房产估值 - 剩余房贷余额 + 额外投资市值；租房净资产 = 投资组合期末市值。开启「现金套现」模式时还会扣除卖方中介费与相关税费。"
         }
       },
       "example": {
-        "title": "举个例子",
+        "title": "成都购房示例（约100㎡住宅）",
         "year1": {
           "label": "第 1 年：",
-          "buy": "买房：10万首付 + 1万过户费 + 3万房贷 + 1万持有成本 = 15万",
-          "rent": "租房：2.4万年租金 = 2.4万",
-          "result": "→ 租房场景将12.6万的差额用于投资"
+          "buy": "买房：36万首付 + 4.5万买入税费 + 7.3万月供 + 0.9万维护物业 ≈ 48.7万",
+          "rent": "租房：3,600元/月 × 12 = 4.32万",
+          "result": "→ 租房方案将第 1 年省下的约 44.4 万差额投入理财/指数复利增长"
         },
         "laterYears": {
           "label": "后续年份：",
-          "description": "如果买房每年花费4万，而租房每年花费3万，租房场景每年会投资这1万的差额。如果某年租房成本更高，那么买房场景就会投资差额。"
+          "description": "若后续每年买房支出约 8.2 万而租房支出约 4.5 万，租房方案每年继续投资约 3.7 万差额；当房租上涨至高于持房支出时，则由买房方案投资省下的差额。"
         }
       },
       "whatsIncluded": {
-        "title": "计算包含哪些项目？",
-        "description": "所有成本都通过差额投资机制体现在最终比较中：",
+        "title": "计算涵盖哪些因素？",
+        "description": "中国购房与租房的核心交易成本与持有费用均已纳入模型：",
         "items": {
-          "mortgagePayments": "房贷（本金 + 利息）",
-          "propertyTaxes": "房产税",
-          "insurance": "保险和维护费",
-          "maintenance": "HOA 费用和其他持有成本",
-          "closingCosts": "过户费用和出售费用",
-          "taxBenefits": "税收优惠（房贷利息抵税）",
-          "capitalGains": "资本利得税（房产和投资）",
-          "sellingCosts": "交易成本（购买和出售）"
+          "mortgagePayments": "房贷还款（支持等额本息 / 等额本金）",
+          "propertyTaxes": "房产税（默认 0%，可按试点调整）",
+          "insurance": "房屋维护与装修折旧",
+          "maintenance": "年度物业费",
+          "closingCosts": "买入税费与卖方交易成本",
+          "taxBenefits": "个税房贷利息专项附加扣除（可选）",
+          "capitalGains": "满五唯一免税或差额个税",
+          "sellingCosts": "投资收益税率（A股/公募默认免税）"
         }
       },
       "keyTakeaway": {
-        "title": "核心要点",
-        "description": "\"净资产预测\"显示的是在\"相同资金投入\"约束下的最终财富。所有支出（利息、税费、持有成本）都通过成本差额的投资得到完全考虑。你看到的是在投入相同总金额的情况下，哪种选择能创造更多财富。"
+        "title": "核心结论",
+        "description": "「净资产预测」展示的是在投入完全相同现金流的前提下，买房与租房最终谁能积累更多财富。通过调低或调高房价涨幅、房贷利率与投资回报，你可以直观看到不同预期下的盈亏平衡点。"
       }
     }
   },
   "inputs": {
-    "title": "输入参数",
-    "cityPresets": "城市预设",
-    "cityPresetsDescription": "数据基于近10年的历史中位数。默认房价为 2025 年中位数；CAGR 按 2015–2025 年中位数计算。湾区城市数据来自 CRMLS （Single Family Home；3+卧；1+卫），其他地区使用 Zillow/Redfin 的独栋价格中位数。数据仅供参考，不代表未来市场状况。",
+    "title": "参数设置",
+    "cityPresets": "城市 / 区域预设",
+    "cityPresetsDescription": "预设基于 2025–2026 年中国主要城市及成都各主城区约 100㎡ 普通住宅二手房成交均价与租金水平估算（含成都全市均值及高新、锦江、天府新区、武侯、青羊、成华、金牛 7 大板块）。历史数据仅供参考，不构成对未来房价或租金走势的预测。",
     "tabs": {
       "buy": "买房",
       "rent": "租房 + 投资"
     },
     "buy": {
-      "homePrice": "房屋价格",
-      "downPayment": "首付款",
-      "mortgageRate": "房贷利率",
+      "homePrice": "房屋总价",
+      "downPayment": "首付比例",
+      "mortgageRate": "房贷年利率",
+      "ratePresets": {
+        "provident": "公积金 2.6%",
+        "combined": "组合贷 2.85%",
+        "commercialFirst": "首套商贷 3.1%",
+        "commercialSecond": "二套商贷 3.5%"
+      },
       "mortgageTerm": "贷款期限",
       "mortgageTermError": "请输入大于 0 的整数年数。",
-      "homeAppreciation": "年房价涨幅",
-      "advancedOptions": "更多选项",
-      "transactionCosts": "交易成本",
-      "closingCosts": "过户费用（当前购买）",
-      "sellingCosts": "出售费用（未来出售）",
+      "repaymentMethod": "还款方式",
+      "equalPayment": "等额本息",
+      "equalPrincipal": "等额本金",
+      "homeAppreciation": "预期年房价涨幅",
+      "advancedOptions": "更多中国税费与持有成本",
+      "transactionCosts": "交易税费与中介费",
+      "closingCosts": "买入税费与中介费",
+      "closingCostsTip": "按房屋总价的百分比估算，通常包含契税（1%–1.5%）、买方中介费（约 1%–1.5%）及维修基金等。",
+      "sellingCosts": "卖方中介与交易费",
+      "sellingCostsTip": "未来出售房产时按成交价扣除的卖方中介费及杂费（通常约 1%–2%）。",
       "holdingCosts": "年度持有成本",
-      "propertyTax": "房产税率",
-      "insuranceMaintenance": "保险与维护费率",
-      "hoaFee": "HOA 管理费",
-      "taxImplications": "税务影响",
-      "marginalTaxRate": "边际所得税率",
-      "mortgageDeduction": "开启房贷利息抵税",
-      "capitalGainsTax": "资本利得税率",
-      "filingStatus": "申报状态",
-      "married": "已婚",
-      "single": "单身",
+      "propertyTax": "房产税率（试点）",
+      "propertyTaxTip": "国内绝大多数城市目前住宅房产税为 0%；如需模拟未来房产税试点，可在此设置年化税率。",
+      "insuranceMaintenance": "维护与装修折旧",
+      "insuranceMaintenanceTip": "按房产估值每年估算的家电维修、房屋保养及装修折旧成本（通常约 0.2%–0.5%/年）。",
+      "hoaFee": "年度物业费",
+      "hoaFeeTip": "全年物业管理费总额（例如 100㎡ 按 3 元/㎡·月计算约为 ¥3,600/年）。",
+      "taxImplications": "税务与扣除项",
+      "marginalTaxRate": "个人所得税边际税率",
+      "marginalTaxRateTip": "仅当开启房贷利息专项扣除或模拟抵税效应时使用。",
+      "mortgageDeduction": "计入房贷利息抵税",
+      "mortgageDeductionTip": "中国个税专项附加扣除中首套房贷利息为每月固定 1,000 元定额扣除（非全额利息抵扣），此处默认关闭；开启后将按利息×边际税率估算税收优惠。",
+      "capitalGainsTax": "房产出售个税（满五唯一通常 0%）",
+      "capitalGainsTaxTip": "中国个人出售满足「满五唯一」条件的住宅免征个人所得税（0%）；未满条件通常可按成交价 1% 核定征收或按增值差额 20% 征收。",
       "switchToRent": "切换到租房 + 投资",
       "years": "年"
     },
     "rent": {
-      "monthlyRent": "月租金",
-      "rentIncrease": "年租金涨幅",
-      "sameAsAppreciation": "与房价涨幅相同",
-      "investmentReturn": "年投资回报率",
-      "capitalGainsTax": "资本利得税率",
+      "monthlyRent": "当前月租金",
+      "rentIncrease": "预期年租金涨幅",
+      "sameAsAppreciation": "与房价涨幅同步",
+      "investmentReturn": "年化投资回报率",
+      "investmentReturnTip": "用于测算将首付及月供差额投入理财、基金或股票后的年化复合收益率。",
+      "investmentOptionDesc": "以下为常见人民币资产长期年化收益参考区间（非收益承诺，可点击上方输入框或选择「自定义」自由调整）。",
+      "capitalGainsTax": "投资收益税率（A股/公募通常 0%）",
+      "capitalGainsTaxTip": "中国个人投资者买卖 A 股股票、场内 ETF 及公募基金价差收益暂免征收个人所得税（默认 0%）；如投资海外或特定产品涉及所得税，可按需选择。",
       "switchToBuy": "切换到买房"
     },
     "status": {
@@ -176,46 +198,56 @@
     }
   },
   "share": {
-    "title": "分享这个结果",
+    "title": "分享测算结果",
     "copying": "复制中...",
     "copied": "分享链接已复制到剪贴板！",
-    "failed": "复制链接到剪贴板失败"
+    "failed": "复制链接失败，请手动复制浏览器地址栏"
   },
   "charts": {
     "netWorth": {
-      "title": "净资产预测",
-      "description": "比较两种选择下净资产随时间的变化",
-      "cashOut": "现金套现",
+      "title": "净资产预测对比",
+      "description": "对比买房与租房方案下净资产随时间的长期变化",
+      "cashOut": "现金套现视角",
       "years": "年份",
-      "netWorthLabel": "净资产",
+      "netWorthLabel": "净资产 (¥)",
       "buySeriesName": "买房",
-      "rentSeriesName": "租房 + 投资"
+      "rentSeriesName": "租房 + 投资",
+      "yearPrefix": "第 ",
+      "yearSuffix": " 年",
+      "noteLabel": "说明：",
+      "cashOutNote": "「现金套现视角」已扣除假设当下卖出房产时的卖方中介费、房产出售个税及投资收益税。",
+      "netWorthNote": "当前展示账面净资产（房产市值减剩余贷款 + 投资市值），暂未扣除卖出交易成本与税费。"
     },
     "cashFlow": {
       "title": "现金支出对比",
-      "annualDescription": "对比两种选择下每年的支出",
-      "cumulativeDescription": "对比两种选择下的累积支出",
+      "annualDescription": "对比两种方案每年的现金流去向",
+      "cumulativeDescription": "对比两种方案随时间推移的累计现金投入",
       "viewModes": {
         "annual": "年度",
         "cumulative": "累计"
       },
       "years": "年份",
-      "annualOutflow": "年度现金支出",
-      "cumulativeOutflow": "累计现金支出",
+      "annualOutflow": "年度现金支出 (¥)",
+      "cumulativeOutflow": "累计现金支出 (¥)",
       "series": {
-        "homeCosts": "买房所需支出",
-        "investmentBuy": "投资（买房）",
-        "rentCosts": "租房所需支出",
-        "investmentRent": "投资（租房）"
+        "homeCosts": "买房现金支出",
+        "investmentBuy": "差额投资（买房）",
+        "rentCosts": "租房现金支出",
+        "investmentRent": "差额投资（租房）"
       },
-      "explanationTitle": "说明：",
-      "annualExplanation": "柱状图显示你每年的现金支出。当一种选择的支出更高时，我们将多出的差额视作另一种选择的额外投资，以此来确保两种选择下你投入的现金始终是相同的。",
-      "cumulativeExplanation": "柱状图显示你累计的现金支出。对于每一年，当一种选择的支出更高时，我们将多出的差额视作另一种选择的额外投资，以此来确保两种选择下你投入的现金始终是相同的。"
+      "yearPrefix": "第 ",
+      "yearSuffix": " 年",
+      "cumulativeSuffix": "（累计）",
+      "totalBuy": "买房路径总投入",
+      "totalRent": "租房路径总投入",
+      "explanationTitle": "图表说明：",
+      "annualExplanation": "柱状图展示每年的现金去向。当一种方案支出更高时，省下资金的一方会将差额自动投入理财/指数投资，从而保证两条路径每年投入的现金总额完全相同。",
+      "cumulativeExplanation": "柱状图展示累计现金去向。每一年中支出较低的一方会将省下的差额计入投资本金，确保两条路径的累计现金投入始终一致。"
     }
   },
   "footer": {
-    "copyright": "© 2026 买房vs租房财务计算器",
-    "dataCreditsPrefix": "特别感谢 ",
-    "dataCreditsSuffix": " 提供湾区房价数据支持"
+    "copyright": "© 2026 买房 vs 租房财务计算器（中国版 · 成都及主要城市）",
+    "dataCreditsPrefix": "基于开源项目 ",
+    "dataCreditsSuffix": " 进行中国本地化改造，内置成都 7 大主城区及国内重点城市参考数据"
   }
 }

@@ -1,35 +1,41 @@
 import type { BuyInputs, RentInputs, AppSettings } from '../../contexts';
-import type { 
-  CalculationResults, 
-  PreliminaryCalculations, 
+import type {
+  CalculationResults,
+  PreliminaryCalculations,
   YearlyCalculation,
   YearlyBuyCalculation,
   YearlyRentCalculation,
   YearlyMortgageBreakdown,
-  CalculationFormulas
+  CalculationFormulas,
+  RepaymentMethod,
 } from './types';
-import { TAX_FREE_CAPITAL_GAINS, INVESTMENT_OPTIONS } from '../constants';
+import { INVESTMENT_OPTIONS, isValidInvestmentOption } from '../constants';
 
 /**
- * Calculate monthly mortgage payment using standard PMT formula
+ * Calculate monthly mortgage payment using standard PMT formula (or first-month payment for equal principal)
  * M = P [i(1 + i)^n] / [(1 + i)^n – 1]
  */
 export function calculateMonthlyMortgagePayment(
   loanAmount: number,
   annualInterestRate: number,
-  termYears: number
+  termYears: number,
+  repaymentMethod: RepaymentMethod = 'equal_payment'
 ): number {
-  if (loanAmount <= 0 || annualInterestRate <= 0) return 0;
-  
-  const monthlyRate = annualInterestRate / 100 / 12;
+  if (loanAmount <= 0 || termYears <= 0) return 0;
+
   const numberOfPayments = termYears * 12;
-  
+  const monthlyRate = Math.max(0, annualInterestRate) / 100 / 12;
+
+  if (repaymentMethod === 'equal_principal') {
+    return loanAmount / numberOfPayments + loanAmount * monthlyRate;
+  }
+
   if (monthlyRate === 0) return loanAmount / numberOfPayments;
-  
-  const monthlyPayment = loanAmount * 
-    (monthlyRate * Math.pow(1 + monthlyRate, numberOfPayments)) / 
+
+  const monthlyPayment =
+    (loanAmount * (monthlyRate * Math.pow(1 + monthlyRate, numberOfPayments))) /
     (Math.pow(1 + monthlyRate, numberOfPayments) - 1);
-    
+
   return monthlyPayment;
 }
 
@@ -40,38 +46,45 @@ export function generateAmortizationSchedule(
   loanAmount: number,
   annualInterestRate: number,
   termYears: number,
-  projectionYears: number
+  projectionYears: number,
+  repaymentMethod: RepaymentMethod = 'equal_payment'
 ): YearlyMortgageBreakdown[] {
-  const monthlyPayment = calculateMonthlyMortgagePayment(loanAmount, annualInterestRate, termYears);
-  const monthlyRate = annualInterestRate / 100 / 12;
-  
-  let remainingBalance = loanAmount;
+  const numberOfPayments = termYears > 0 ? termYears * 12 : 0;
+  const monthlyRate = Math.max(0, annualInterestRate) / 100 / 12;
+  const equalPaymentAmount = calculateMonthlyMortgagePayment(loanAmount, annualInterestRate, termYears, 'equal_payment');
+  const equalPrincipalMonthly = numberOfPayments > 0 ? loanAmount / numberOfPayments : 0;
+
+  let remainingBalance = Math.max(0, loanAmount);
   let totalPaid = 0;
   const schedule: YearlyMortgageBreakdown[] = [];
-  
+
   for (let year = 1; year <= projectionYears; year++) {
     let annualInterest = 0;
     let annualPrincipal = 0;
-    
+
     // Calculate 12 months for this year (or remaining months if loan is paid off)
     for (let month = 1; month <= 12 && remainingBalance > 0; month++) {
       const interestPayment = remainingBalance * monthlyRate;
-      const principalPayment = Math.min(monthlyPayment - interestPayment, remainingBalance);
-      
+      const principalPayment =
+        repaymentMethod === 'equal_principal'
+          ? Math.min(equalPrincipalMonthly, remainingBalance)
+          : Math.min(equalPaymentAmount - interestPayment, remainingBalance);
+      const paymentThisMonth = interestPayment + principalPayment;
+
       annualInterest += interestPayment;
       annualPrincipal += principalPayment;
       remainingBalance -= principalPayment;
-      totalPaid += monthlyPayment;
+      totalPaid += paymentThisMonth;
     }
-    
+
     schedule.push({
       year,
       annualInterestPaid: annualInterest,
       annualPrincipalPaid: annualPrincipal,
       remainingBalance: Math.max(0, remainingBalance),
-      totalPaid
+      totalPaid,
     });
-    
+
     // If mortgage is paid off, remaining years have no payments
     if (remainingBalance <= 0) {
       for (let remainingYear = year + 1; remainingYear <= projectionYears; remainingYear++) {
@@ -80,13 +93,13 @@ export function generateAmortizationSchedule(
           annualInterestPaid: 0,
           annualPrincipalPaid: 0,
           remainingBalance: 0,
-          totalPaid
+          totalPaid,
         });
       }
       break;
     }
   }
-  
+
   return schedule;
 }
 
@@ -100,32 +113,37 @@ export function calculatePreliminaryValues(
   const downPaymentAmount = (buyInputs.propertyPrice * buyInputs.downPaymentPercentage) / 100;
   const loanAmount = buyInputs.propertyPrice - downPaymentAmount;
   const closingCostsAmount = (buyInputs.propertyPrice * buyInputs.closingCostsPercentageBuy) / 100;
+  const repaymentMethod: RepaymentMethod = buyInputs.repaymentMethod ?? 'equal_payment';
   const monthlyPayment = calculateMonthlyMortgagePayment(
     loanAmount,
     buyInputs.mortgageInterestRateAnnual,
-    buyInputs.mortgageTermYears
+    buyInputs.mortgageTermYears,
+    repaymentMethod
   );
-  
+
   const initialInvestmentAmount = 0; // No longer used - cash flow difference includes down payment savings
-  const taxFreeCapitalGainAmount = TAX_FREE_CAPITAL_GAINS[buyInputs.filingStatus];
-  
+  const taxFreeCapitalGainAmount = Math.max(0, buyInputs.taxFreeCapitalGainAmount ?? 0);
+
   let investmentReturnRate: number;
-  if (rentInputs.selectedInvestmentOption === 'Custom') {
+  if (
+    rentInputs.selectedInvestmentOption === 'Custom' ||
+    !isValidInvestmentOption(rentInputs.selectedInvestmentOption)
+  ) {
     investmentReturnRate = rentInputs.customInvestmentReturn;
   } else {
     investmentReturnRate = INVESTMENT_OPTIONS[rentInputs.selectedInvestmentOption].returnRate;
   }
-  
+
   return {
     mortgage: {
       monthlyPayment,
       totalLoanAmount: loanAmount,
       downPaymentAmount,
-      closingCostsAmount
+      closingCostsAmount,
     },
     initialInvestmentAmount,
     taxFreeCapitalGainAmount,
-    investmentReturnRate
+    investmentReturnRate,
   };
 }
 
@@ -138,47 +156,49 @@ export function calculateBuyScenarioForYear(
   mortgageBreakdown: YearlyMortgageBreakdown,
   preliminary: PreliminaryCalculations,
   rentCashOutflow?: number,
-  previousBuyCalculation?: YearlyBuyCalculation
+  previousBuyCalculation?: YearlyBuyCalculation,
+  investmentCapitalGainsTaxRate: number = 0
 ): YearlyBuyCalculation {
   // Current property value with appreciation
   const propertyValue = buyInputs.propertyPrice * Math.pow(1 + buyInputs.homeAppreciationCagr / 100, year);
-  
+
   // Annual holding costs
-  const propertyTax = propertyValue * buyInputs.propertyTaxRateAnnual / 100;
-  const insuranceAndMaintenance = propertyValue * buyInputs.insuranceAndMaintenanceRateAnnual / 100;
+  const propertyTax = (propertyValue * buyInputs.propertyTaxRateAnnual) / 100;
+  const insuranceAndMaintenance = (propertyValue * buyInputs.insuranceAndMaintenanceRateAnnual) / 100;
   const hoaFee = buyInputs.hoaFeeAnnual;
   const totalHoldingCosts = propertyTax + insuranceAndMaintenance + hoaFee;
-  
+
   // Mortgage payments (use actual annual payments from schedule, which will be 0 after loan is paid off)
   const annualMortgagePayment = mortgageBreakdown.annualInterestPaid + mortgageBreakdown.annualPrincipalPaid;
 
   // Tax savings from mortgage interest deduction
   const taxSavingsFromDeduction = buyInputs.mortgageInterestDeduction
-    ? mortgageBreakdown.annualInterestPaid * buyInputs.marginalTaxRate / 100
+    ? (mortgageBreakdown.annualInterestPaid * buyInputs.marginalTaxRate) / 100
     : 0;
-  
+
   // Cash outflow calculation
   let cashOutflow: number;
   if (year === 1) {
-    cashOutflow = preliminary.mortgage.downPaymentAmount + 
-                  preliminary.mortgage.closingCostsAmount + 
-                  annualMortgagePayment + 
-                  totalHoldingCosts;
+    cashOutflow =
+      preliminary.mortgage.downPaymentAmount +
+      preliminary.mortgage.closingCostsAmount +
+      annualMortgagePayment +
+      totalHoldingCosts;
   } else {
     cashOutflow = annualMortgagePayment + totalHoldingCosts;
   }
-  
+
   const adjustedCashOutflow = cashOutflow - taxSavingsFromDeduction;
-  
+
   // Additional investment portfolio for buy scenario
   let additionalInvestmentPortfolio = 0;
   let additionalInvestmentCostBasis = 0;
   if (rentCashOutflow !== undefined) {
     const cashFlowDifference = rentCashOutflow - adjustedCashOutflow;
     const additionalInvestmentThisYear = Math.max(0, cashFlowDifference);
-    
+
     let portfolioValueBeforeGrowth: number;
-    
+
     if (year === 1) {
       portfolioValueBeforeGrowth = additionalInvestmentThisYear;
       additionalInvestmentCostBasis = additionalInvestmentThisYear;
@@ -188,36 +208,37 @@ export function calculateBuyScenarioForYear(
       portfolioValueBeforeGrowth = previousPortfolioValue + additionalInvestmentThisYear;
       additionalInvestmentCostBasis = previousCostBasis + additionalInvestmentThisYear;
     }
-    
-    const investmentReturnThisYear = portfolioValueBeforeGrowth * preliminary.investmentReturnRate / 100;
+
+    const investmentReturnThisYear = (portfolioValueBeforeGrowth * preliminary.investmentReturnRate) / 100;
     additionalInvestmentPortfolio = portfolioValueBeforeGrowth + investmentReturnThisYear;
   }
-  
+
   // Net asset value calculations
   const netAssetValueNotCashOut = propertyValue - mortgageBreakdown.remainingBalance + additionalInvestmentPortfolio;
-  
+
   // Cash out scenario calculations
   const sellingPrice = propertyValue;
-  const sellingCostsAmount = sellingPrice * buyInputs.sellingCostsPercentageSell / 100;
+  const sellingCostsAmount = (sellingPrice * buyInputs.sellingCostsPercentageSell) / 100;
   const proceedsBeforeTaxAndLoanRepayment = sellingPrice - sellingCostsAmount;
   const capitalGainOnProperty = sellingPrice - buyInputs.propertyPrice;
   const taxableGainOnProperty = Math.max(0, capitalGainOnProperty - preliminary.taxFreeCapitalGainAmount);
-  const taxOnPropertyGain = taxableGainOnProperty * buyInputs.longTermCapitalGainsTaxRateProperty / 100;
-  
+  const taxOnPropertyGain = (taxableGainOnProperty * buyInputs.longTermCapitalGainsTaxRateProperty) / 100;
+
   // Calculate tax on additional investment portfolio if applicable
   let taxOnAdditionalInvestment = 0;
   let additionalInvestmentGains = 0;
   if (additionalInvestmentPortfolio > 0) {
     additionalInvestmentGains = Math.max(0, additionalInvestmentPortfolio - additionalInvestmentCostBasis);
-    taxOnAdditionalInvestment = additionalInvestmentGains * buyInputs.longTermCapitalGainsTaxRateProperty / 100;
+    taxOnAdditionalInvestment = (additionalInvestmentGains * investmentCapitalGainsTaxRate) / 100;
   }
-  
-  const netAssetValueCashOut = proceedsBeforeTaxAndLoanRepayment - 
-                               mortgageBreakdown.remainingBalance - 
-                               taxOnPropertyGain +
-                               additionalInvestmentPortfolio -
-                               taxOnAdditionalInvestment;
-  
+
+  const netAssetValueCashOut =
+    proceedsBeforeTaxAndLoanRepayment -
+    mortgageBreakdown.remainingBalance -
+    taxOnPropertyGain +
+    additionalInvestmentPortfolio -
+    taxOnAdditionalInvestment;
+
   return {
     year,
     propertyValue,
@@ -240,7 +261,7 @@ export function calculateBuyScenarioForYear(
     additionalInvestmentPortfolio,
     additionalInvestmentCostBasis,
     additionalInvestmentGains,
-    taxOnAdditionalInvestment
+    taxOnAdditionalInvestment,
   };
 }
 
@@ -255,21 +276,21 @@ export function calculateRentScenarioForYear(
   preliminary: PreliminaryCalculations
 ): YearlyRentCalculation {
   // Current rent calculation
-  const monthlyRent = rentInputs.currentMonthlyRentAmount * 
-                      Math.pow(1 + rentInputs.rentGrowthRateAnnual / 100, year - 1);
+  const monthlyRent =
+    rentInputs.currentMonthlyRentAmount * Math.pow(1 + rentInputs.rentGrowthRateAnnual / 100, year - 1);
   const annualRentCost = monthlyRent * 12;
   const cashOutflow = annualRentCost;
-  
+
   // Differential cash flow for investment
   // When buy scenario costs more, the difference can be invested (positive)
   // When rent scenario costs more, no additional investment is made (0)
   const cashFlowDifference = buyCalculation.adjustedCashOutflow - cashOutflow;
   const additionalInvestmentThisYear = Math.max(0, cashFlowDifference);
-  
+
   // Investment portfolio calculations
   let portfolioValueBeforeGrowth: number;
   let totalCashInvestedSoFar: number;
-  
+
   if (year === 1) {
     // Year 1: Only invest the cash flow difference (which already includes down payment savings)
     portfolioValueBeforeGrowth = additionalInvestmentThisYear;
@@ -279,19 +300,19 @@ export function calculateRentScenarioForYear(
     portfolioValueBeforeGrowth = previousPortfolioValue + additionalInvestmentThisYear;
     totalCashInvestedSoFar = (previousRentCalculation?.totalCashInvestedSoFar || 0) + additionalInvestmentThisYear;
   }
-  
-  const investmentReturnThisYear = portfolioValueBeforeGrowth * preliminary.investmentReturnRate / 100;
+
+  const investmentReturnThisYear = (portfolioValueBeforeGrowth * preliminary.investmentReturnRate) / 100;
   const portfolioValueEndOfYear = portfolioValueBeforeGrowth + investmentReturnThisYear;
-  
+
   // Net asset value calculations
   const netAssetValueNotCashOut = portfolioValueEndOfYear;
-  
+
   // Cash out scenario calculations
   const capitalGainOnInvestment = portfolioValueEndOfYear - totalCashInvestedSoFar;
   const taxableGainOnInvestment = Math.max(0, capitalGainOnInvestment);
-  const taxOnInvestmentGain = taxableGainOnInvestment * rentInputs.longTermCapitalGainsTaxRateInvestment / 100;
+  const taxOnInvestmentGain = (taxableGainOnInvestment * rentInputs.longTermCapitalGainsTaxRateInvestment) / 100;
   const netAssetValueCashOut = portfolioValueEndOfYear - taxOnInvestmentGain;
-  
+
   return {
     year,
     monthlyRent,
@@ -306,7 +327,7 @@ export function calculateRentScenarioForYear(
     netAssetValueCashOut,
     capitalGainOnInvestment,
     taxableGainOnInvestment,
-    taxOnInvestmentGain
+    taxOnInvestmentGain,
   };
 }
 
@@ -323,52 +344,62 @@ export function calculateAllScenarios(
     preliminary.mortgage.totalLoanAmount,
     buyInputs.mortgageInterestRateAnnual,
     buyInputs.mortgageTermYears,
-    appSettings.projectionYears
+    appSettings.projectionYears,
+    buyInputs.repaymentMethod ?? 'equal_payment'
   );
-  
+
   const yearlyResults: YearlyCalculation[] = [];
   let previousRentCalculation: YearlyRentCalculation | null = null;
   let previousBuyCalculation: YearlyBuyCalculation | undefined = undefined;
-  
+
   for (let year = 1; year <= appSettings.projectionYears; year++) {
     const mortgageBreakdown = mortgageSchedule[year - 1];
-    
+
     // First pass: Calculate initial buy scenario (without rent cash flow considerations)
-    const initialBuyCalculation = calculateBuyScenarioForYear(year, buyInputs, mortgageBreakdown, preliminary);
-    
+    const initialBuyCalculation = calculateBuyScenarioForYear(
+      year,
+      buyInputs,
+      mortgageBreakdown,
+      preliminary,
+      undefined,
+      undefined,
+      rentInputs.longTermCapitalGainsTaxRateInvestment
+    );
+
     // Calculate rent scenario based on initial buy calculation
     const rentCalculation = calculateRentScenarioForYear(
-      year, 
-      rentInputs, 
-      initialBuyCalculation, 
-      previousRentCalculation, 
+      year,
+      rentInputs,
+      initialBuyCalculation,
+      previousRentCalculation,
       preliminary
     );
-    
+
     // Second pass: Calculate final buy scenario with rent cash flow considerations
     const finalBuyCalculation = calculateBuyScenarioForYear(
-      year, 
-      buyInputs, 
-      mortgageBreakdown, 
+      year,
+      buyInputs,
+      mortgageBreakdown,
       preliminary,
       rentCalculation.cashOutflow,
-      previousBuyCalculation
+      previousBuyCalculation,
+      rentInputs.longTermCapitalGainsTaxRateInvestment
     );
-    
+
     yearlyResults.push({
       year,
       buy: finalBuyCalculation,
-      rent: rentCalculation
+      rent: rentCalculation,
     });
-    
+
     previousRentCalculation = rentCalculation;
     previousBuyCalculation = finalBuyCalculation;
   }
-  
+
   return {
     preliminary,
     yearlyResults,
-    projectionYears: appSettings.projectionYears
+    projectionYears: appSettings.projectionYears,
   };
 }
 
@@ -385,20 +416,20 @@ export function generateCalculationFormulas(
   const n = buyInputs.mortgageTermYears;
   const i = r / 100 / 12;
   const totalPayments = n * 12;
-  
+
   return {
-    monthlyMortgagePayment: `M = ${P.toLocaleString()} × [${(i * 100).toFixed(4)}% × (1 + ${(i * 100).toFixed(4)}%)^${totalPayments}] / [(1 + ${(i * 100).toFixed(4)}%)^${totalPayments} - 1] = $${preliminary.mortgage.monthlyPayment.toLocaleString()}`,
-    
-    propertyValueGrowth: `Property Value = $${buyInputs.propertyPrice.toLocaleString()} × (1 + ${buyInputs.homeAppreciationCagr}%)^Year`,
-    
+    monthlyMortgagePayment: `M = ${P.toLocaleString()} × [${(i * 100).toFixed(4)}% × (1 + ${(i * 100).toFixed(4)}%)^${totalPayments}] / [(1 + ${(i * 100).toFixed(4)}%)^${totalPayments} - 1] = ¥${Math.round(preliminary.mortgage.monthlyPayment).toLocaleString()}`,
+
+    propertyValueGrowth: `Property Value = ¥${buyInputs.propertyPrice.toLocaleString()} × (1 + ${buyInputs.homeAppreciationCagr}%)^Year`,
+
     investmentGrowth: `Portfolio Value = (Previous Value + New Investment) × (1 + ${preliminary.investmentReturnRate}%)`,
-    
+
     taxCalculations: {
-      mortgageInterestDeduction: `Tax Savings = Annual Interest × ${buyInputs.marginalTaxRate}% = $X × ${buyInputs.marginalTaxRate}% = $Y`,
-      
-      propertyCapitalGains: `Property Tax = max(0, (Sale Price - $${buyInputs.propertyPrice.toLocaleString()}) - $${preliminary.taxFreeCapitalGainAmount.toLocaleString()}) × ${buyInputs.longTermCapitalGainsTaxRateProperty}%`,
-      
-      investmentCapitalGains: `Investment Tax = max(0, Portfolio Value - Total Invested) × ${rentInputs.longTermCapitalGainsTaxRateInvestment}%`
-    }
+      mortgageInterestDeduction: `Tax Savings = Annual Interest × ${buyInputs.marginalTaxRate}% = ¥X × ${buyInputs.marginalTaxRate}% = ¥Y`,
+
+      propertyCapitalGains: `Property Tax = max(0, (Sale Price - ¥${buyInputs.propertyPrice.toLocaleString()}) - ¥${preliminary.taxFreeCapitalGainAmount.toLocaleString()}) × ${buyInputs.longTermCapitalGainsTaxRateProperty}%`,
+
+      investmentCapitalGains: `Investment Tax = max(0, Portfolio Value - Total Invested) × ${rentInputs.longTermCapitalGainsTaxRateInvestment}%`,
+    },
   };
 }

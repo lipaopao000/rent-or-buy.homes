@@ -28,31 +28,32 @@ function createAppState(propertyPrice: number): AppState {
   return {
     buyInputs: {
       propertyPrice,
-      downPaymentPercentage: 25,
-      mortgageInterestRateAnnual: 6.75,
+      downPaymentPercentage: 20,
+      mortgageInterestRateAnnual: 3.1,
       mortgageTermYears: 30,
-      homeAppreciationCagr: 3.5,
-      closingCostsPercentageBuy: 2,
-      sellingCostsPercentageSell: 5,
-      propertyTaxRateAnnual: 1.1,
-      insuranceAndMaintenanceRateAnnual: 1.0,
-      hoaFeeAnnual: 0,
-      marginalTaxRate: 24,
-      mortgageInterestDeduction: true,
-      longTermCapitalGainsTaxRateProperty: 15,
-      taxFreeCapitalGainAmount: 500000,
+      repaymentMethod: "equal_payment",
+      homeAppreciationCagr: 1.5,
+      closingCostsPercentageBuy: 2.5,
+      sellingCostsPercentageSell: 1.5,
+      propertyTaxRateAnnual: 0,
+      insuranceAndMaintenanceRateAnnual: 0.3,
+      hoaFeeAnnual: 3600,
+      marginalTaxRate: 10,
+      mortgageInterestDeduction: false,
+      longTermCapitalGainsTaxRateProperty: 0,
+      taxFreeCapitalGainAmount: 0,
       filingStatus: "Married",
     },
     rentInputs: {
-      currentMonthlyRentAmount: 5000,
-      rentGrowthRateAnnual: 3.5,
-      sameAsHomeAppreciation: true,
-      selectedInvestmentOption: "SPY",
-      customInvestmentReturn: 10,
-      longTermCapitalGainsTaxRateInvestment: 15,
+      currentMonthlyRentAmount: 3600,
+      rentGrowthRateAnnual: 1.5,
+      sameAsHomeAppreciation: false,
+      selectedInvestmentOption: "CSI300",
+      customInvestmentReturn: 4.0,
+      longTermCapitalGainsTaxRateInvestment: 0,
     },
     appSettings: {
-      currentLanguage: "en",
+      currentLanguage: "zh",
       projectionYears: 15,
       showCashOut: false,
       showYearlyMode: false,
@@ -101,29 +102,29 @@ function setWindowURL(initialURL: string): MockWindow {
 }
 
 test("query state takes priority over legacy hash state", () => {
-  const queryState = serializeState(createAppState(2000000));
-  const hashState = serializeState(createAppState(1200000));
+  const queryState = serializeState(createAppState(2200000));
+  const hashState = serializeState(createAppState(1350000));
 
   setWindowURL(`https://rent-or-buy.homes/?debug=1&s=${queryState}#${hashState}`);
 
   const state = getStateFromURL();
-  assert.equal(state?.buyInputs?.propertyPrice, 2000000);
+  assert.equal(state?.buyInputs?.propertyPrice, 2200000);
   assert.equal(hasStateInURL(), true);
 });
 
 test("legacy hash state is still readable when query state is absent", () => {
-  const hashState = serializeState(createAppState(1300000));
+  const hashState = serializeState(createAppState(1520000));
 
   setWindowURL(`https://rent-or-buy.homes/#${hashState}`);
 
   const state = getStateFromURL();
-  assert.equal(state?.buyInputs?.propertyPrice, 1300000);
+  assert.equal(state?.buyInputs?.propertyPrice, 1520000);
 });
 
 test("updateURLWithState writes ?s=, preserves existing params, and clears hash", () => {
   const mockWindow = setWindowURL("https://rent-or-buy.homes/?debug=1#legacy");
 
-  updateURLWithState(createAppState(1700000));
+  updateURLWithState(createAppState(1800000));
 
   const params = new URLSearchParams(mockWindow.location.search);
   assert.equal(params.get("debug"), "1");
@@ -131,7 +132,7 @@ test("updateURLWithState writes ?s=, preserves existing params, and clears hash"
   assert.equal(mockWindow.location.hash, "");
 
   const parsed = getStateFromURL();
-  assert.equal(parsed?.buyInputs?.propertyPrice, 1700000);
+  assert.equal(parsed?.buyInputs?.propertyPrice, 1800000);
 });
 
 test("clearURLHash removes serialized state while keeping unrelated query params", () => {
@@ -145,9 +146,36 @@ test("clearURLHash removes serialized state while keeping unrelated query params
   assert.equal(hasStateInURL(), false);
 });
 
+test("repaymentMethod and new China InvestmentOption round-trip cleanly", () => {
+  const state = createAppState(2100000);
+  state.buyInputs.repaymentMethod = "equal_principal";
+  state.rentInputs.selectedInvestmentOption = "GlobalETF";
+
+  setWindowURL(`https://rent-or-buy.homes/?s=${serializeState(state)}`);
+  const restored = getStateFromURL();
+  assert.equal(restored?.buyInputs?.repaymentMethod, "equal_principal");
+  assert.equal(restored?.rentInputs?.selectedInvestmentOption, "GlobalETF");
+});
+
+test("legacy SPY/QQQ investment options map to GlobalETF and invalid values are dropped", () => {
+  const legacyState = createAppState(1800000);
+  (legacyState.rentInputs as unknown as { selectedInvestmentOption: string }).selectedInvestmentOption = "SPY";
+  (legacyState.buyInputs as unknown as { repaymentMethod: string }).repaymentMethod = "invalid_method";
+
+  setWindowURL(`https://rent-or-buy.homes/?s=${serializeState(legacyState)}`);
+  const restored = getStateFromURL();
+  assert.equal(restored?.rentInputs?.selectedInvestmentOption, "GlobalETF");
+  assert.equal(restored?.buyInputs?.repaymentMethod, undefined);
+
+  const unknownOptState = createAppState(1800000);
+  (unknownOptState.rentInputs as unknown as { selectedInvestmentOption: string }).selectedInvestmentOption = "BOGUS";
+  setWindowURL(`https://rent-or-buy.homes/?s=${serializeState(unknownOptState)}`);
+  assert.equal(getStateFromURL()?.rentInputs?.selectedInvestmentOption, undefined);
+});
+
 for (const term of [1, 15, 20, 25, 30, 35]) {
   test(`${term}-year mortgage survives query and legacy hash sharing`, () => {
-    const original = createAppState(1500000);
+    const original = createAppState(1800000);
     original.buyInputs.mortgageTermYears = term;
     const serialized = serializeState(original);
     for (const suffix of [`?s=${serialized}`, `#${serialized}`]) {

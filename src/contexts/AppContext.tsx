@@ -1,9 +1,14 @@
 import { createContext, useContext, useReducer } from "react";
 import type { ReactNode } from "react";
 import type { YearlyCalculation } from "../lib/finance/types";
+import {
+  INVESTMENT_OPTIONS,
+  isValidInvestmentOption,
+  type InvestmentOption,
+  type RepaymentMethod,
+} from "../lib/constants";
 
-// Types for investment options
-export type InvestmentOption = "SPY" | "QQQ" | "Custom";
+export type { InvestmentOption, RepaymentMethod };
 
 export type FilingStatus = "Single" | "Married";
 
@@ -14,6 +19,7 @@ export interface BuyInputs {
   downPaymentPercentage: number;
   mortgageInterestRateAnnual: number;
   mortgageTermYears: number;
+  repaymentMethod?: RepaymentMethod;
   homeAppreciationCagr: number;
 
   // Advanced inputs - transaction costs
@@ -75,43 +81,44 @@ export type AppAction =
       state: { buyInputs?: Partial<BuyInputs>; rentInputs?: Partial<RentInputs>; appSettings?: Partial<AppSettings> };
     };
 
-// Default values
+// Default values (Chengdu citywide ~100㎡ standard residence, 2025-2026)
 const defaultBuyInputs: BuyInputs = {
   // Essential
-  propertyPrice: 1500000,
-  downPaymentPercentage: 25,
-  mortgageInterestRateAnnual: 6.75,
+  propertyPrice: 1800000,
+  downPaymentPercentage: 20,
+  mortgageInterestRateAnnual: 3.1,
   mortgageTermYears: 30,
-  homeAppreciationCagr: 3.5,
+  repaymentMethod: "equal_payment",
+  homeAppreciationCagr: 1.5,
 
-  // Transaction costs
-  closingCostsPercentageBuy: 2,
-  sellingCostsPercentageSell: 5,
+  // Transaction costs (契税 + 买方中介费 + 维修基金 / 卖方中介费)
+  closingCostsPercentageBuy: 2.5,
+  sellingCostsPercentageSell: 1.5,
 
-  // Holding costs
-  propertyTaxRateAnnual: 1.1,
-  insuranceAndMaintenanceRateAnnual: 1.0,
-  hoaFeeAnnual: 0,
+  // Holding costs (试点房产税 0% + 维护装修折旧 0.3% + 年度物业费 ¥3,600)
+  propertyTaxRateAnnual: 0,
+  insuranceAndMaintenanceRateAnnual: 0.3,
+  hoaFeeAnnual: 3600,
 
-  // Tax implications
-  marginalTaxRate: 24,
-  mortgageInterestDeduction: true,
-  longTermCapitalGainsTaxRateProperty: 15,
-  taxFreeCapitalGainAmount: 500000, // Married filing jointly
+  // Tax implications (满五唯一免征个税)
+  marginalTaxRate: 10,
+  mortgageInterestDeduction: false,
+  longTermCapitalGainsTaxRateProperty: 0,
+  taxFreeCapitalGainAmount: 0,
   filingStatus: "Married",
 };
 
 const defaultRentInputs: RentInputs = {
-  currentMonthlyRentAmount: 5000,
-  rentGrowthRateAnnual: 3.5,
-  sameAsHomeAppreciation: true,
-  selectedInvestmentOption: "SPY",
-  customInvestmentReturn: 10,
-  longTermCapitalGainsTaxRateInvestment: 15,
+  currentMonthlyRentAmount: 3600,
+  rentGrowthRateAnnual: 1.5,
+  sameAsHomeAppreciation: false,
+  selectedInvestmentOption: "CSI300",
+  customInvestmentReturn: 4.0,
+  longTermCapitalGainsTaxRateInvestment: 0,
 };
 
 const defaultAppSettings: AppSettings = {
-  currentLanguage: "en",
+  currentLanguage: "zh",
   projectionYears: 15,
   showCashOut: false,
   showYearlyMode: false,
@@ -125,23 +132,12 @@ const initialState: AppState = {
   isCalculationValid: false,
 };
 
-// Helper function to get investment return rate
+// Helper function to get investment return rate from single source of truth
 export const getInvestmentReturnRate = (inputs: RentInputs): number => {
-  const rates: Record<InvestmentOption, number> = {
-    SPY: 12.5,
-    QQQ: 16.5,
-    Custom: inputs.customInvestmentReturn,
-  };
-  return rates[inputs.selectedInvestmentOption];
-};
-
-// Helper function to get tax-free capital gain amount
-export const getTaxFreeCapitalGainAmount = (filingStatus: FilingStatus): number => {
-  const amounts: Record<FilingStatus, number> = {
-    Single: 250000,
-    Married: 500000,
-  };
-  return amounts[filingStatus];
+  if (inputs.selectedInvestmentOption === "Custom" || !isValidInvestmentOption(inputs.selectedInvestmentOption)) {
+    return inputs.customInvestmentReturn;
+  }
+  return INVESTMENT_OPTIONS[inputs.selectedInvestmentOption].returnRate;
 };
 
 // Reducer function
@@ -153,25 +149,12 @@ function appReducer(state: AppState, action: AppAction): AppState {
         [action.field]: action.value,
       };
 
-      // Update tax-free capital gain amount when filing status changes
-      if (action.field === "filingStatus") {
-        newBuyInputs.taxFreeCapitalGainAmount = getTaxFreeCapitalGainAmount(action.value as FilingStatus);
-      }
-
       // If home appreciation rate changes and rent is set to follow it, update rent growth rate
       let newRentInputs = state.rentInputs;
       if (action.field === "homeAppreciationCagr" && state.rentInputs.sameAsHomeAppreciation) {
         newRentInputs = {
           ...state.rentInputs,
           rentGrowthRateAnnual: action.value as number,
-        };
-      }
-
-      // Sync capital gains tax rates between buy and rent inputs
-      if (action.field === "longTermCapitalGainsTaxRateProperty") {
-        newRentInputs = {
-          ...newRentInputs,
-          longTermCapitalGainsTaxRateInvestment: action.value as number,
         };
       }
 
@@ -194,18 +177,8 @@ function appReducer(state: AppState, action: AppAction): AppState {
         newRentInputs.rentGrowthRateAnnual = state.buyInputs.homeAppreciationCagr;
       }
 
-      // Sync capital gains tax rates between buy and rent inputs
-      let newBuyInputs = state.buyInputs;
-      if (action.field === "longTermCapitalGainsTaxRateInvestment") {
-        newBuyInputs = {
-          ...state.buyInputs,
-          longTermCapitalGainsTaxRateProperty: action.value as number,
-        };
-      }
-
       return {
         ...state,
-        buyInputs: newBuyInputs,
         rentInputs: newRentInputs,
         isCalculationValid: false,
       };
@@ -272,8 +245,6 @@ function appReducer(state: AppState, action: AppAction): AppState {
       };
 
     case "RECALCULATE":
-      // TODO: Implement actual calculation logic
-      // For now, return state with calculations marked as valid
       return {
         ...state,
         isCalculationValid: true,
