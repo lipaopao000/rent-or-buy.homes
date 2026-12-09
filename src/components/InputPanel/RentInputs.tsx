@@ -23,9 +23,12 @@ export default function RentInputs({ onSwitchToBuy }: RentInputsProps) {
   const validationConfig: InputValidationConfig<RentInputsType> = {
     currentMonthlyRentAmount: VALIDATION_LIMITS.MONTHLY_RENT,
     rentGrowthRateAnnual: VALIDATION_LIMITS.GROWTH_RATE,
-    customInvestmentReturn: VALIDATION_LIMITS.POSITIVE_NUMBER,
+    customInvestmentReturn: VALIDATION_LIMITS.INVESTMENT_RETURN,
     longTermCapitalGainsTaxRateInvestment: VALIDATION_LIMITS.PERCENTAGE,
   };
+
+  const clampInvestmentReturn = (value: number) =>
+    Math.max(SLIDER_LIMITS.INVESTMENT_RETURN.MIN, Math.min(SLIDER_LIMITS.INVESTMENT_RETURN.MAX, value));
 
   const {
     inputValues,
@@ -208,7 +211,7 @@ export default function RentInputs({ onSwitchToBuy }: RentInputsProps) {
                 setInputValues((prev) => ({ ...prev, investmentReturn: value }));
 
                 if (value !== "" && !isNaN(Number(value))) {
-                  const numValue = Math.max(0, Number(value));
+                  const numValue = clampInvestmentReturn(Number(value));
                   if (rentInputs.selectedInvestmentOption !== "Custom") {
                     handleInputChange("selectedInvestmentOption", "Custom");
                   }
@@ -224,7 +227,7 @@ export default function RentInputs({ onSwitchToBuy }: RentInputsProps) {
                     return newState;
                   });
                 } else {
-                  const numValue = Math.max(0, Number(localValue));
+                  const numValue = clampInvestmentReturn(Number(localValue));
                   if (rentInputs.selectedInvestmentOption !== "Custom") {
                     handleInputChange("selectedInvestmentOption", "Custom");
                   }
@@ -237,9 +240,9 @@ export default function RentInputs({ onSwitchToBuy }: RentInputsProps) {
                 }
               }}
               className="w-16 px-2 py-1 text-sm font-semibold text-secondary-700 bg-secondary-100 border border-secondary-200 rounded-lg focus:outline-none text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-              min="0"
-              max="20"
-              step="0.25"
+              min={SLIDER_LIMITS.INVESTMENT_RETURN.MIN}
+              max={SLIDER_LIMITS.INVESTMENT_RETURN.MAX}
+              step={SLIDER_LIMITS.INVESTMENT_RETURN.STEP}
             />
             <span className="text-xs text-dark-500">%</span>
           </div>

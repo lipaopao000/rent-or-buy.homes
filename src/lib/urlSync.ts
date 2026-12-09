@@ -1,14 +1,25 @@
 import LZString from "lz-string";
-import { isValidInvestmentOption, isValidMortgageTerm, isValidRepaymentMethod } from "./constants";
+import {
+  isValidInvestmentOption,
+  isValidMortgageTerm,
+  isValidPropertySaleTaxMode,
+  isValidRepaymentMethod,
+  SLIDER_LIMITS,
+} from "./constants";
+import { getCityDefault } from "../data/cityDefaults";
 import type { AppSettings, AppState, BuyInputs, RentInputs } from "../contexts/AppContext";
 
 const STATE_QUERY_PARAM = "s";
+export const CURRENT_STATE_SCHEMA_VERSION = 2;
 
 // Serializable state interface - only the essential inputs for sharing
 export interface SerializableState {
+  schemaVersion?: number;
+  currency?: "CNY";
+  isLegacyPayload?: boolean;
   buyInputs?: Partial<BuyInputs>;
   rentInputs?: Partial<RentInputs>;
-  appSettings?: Partial<Pick<AppSettings, "projectionYears" | "showCashOut" | "currentLanguage">>;
+  appSettings?: Partial<Pick<AppSettings, "projectionYears" | "showCashOut" | "currentLanguage" | "selectedCityId">>;
 }
 
 /**
@@ -16,12 +27,15 @@ export interface SerializableState {
  */
 export function serializeState(state: AppState): string {
   const serializableState: SerializableState = {
+    schemaVersion: CURRENT_STATE_SCHEMA_VERSION,
+    currency: "CNY",
     buyInputs: state.buyInputs,
     rentInputs: state.rentInputs,
     appSettings: {
       projectionYears: state.appSettings.projectionYears,
       showCashOut: state.appSettings.showCashOut,
       currentLanguage: state.appSettings.currentLanguage,
+      selectedCityId: state.appSettings.selectedCityId,
     },
   };
 
@@ -67,22 +81,65 @@ export function deserializeState(value: string): SerializableState | null {
       return null;
     }
 
+    const isLegacyPayload = parsed.schemaVersion !== CURRENT_STATE_SCHEMA_VERSION;
+
     // Ignore invalid terms so loading a shared link keeps the current/default term.
     if (parsed.buyInputs && !isValidMortgageTerm(parsed.buyInputs.mortgageTermYears)) {
       delete parsed.buyInputs.mortgageTermYears;
     }
 
-    if (parsed.buyInputs && "repaymentMethod" in parsed.buyInputs && !isValidRepaymentMethod(parsed.buyInputs.repaymentMethod)) {
+    if (
+      parsed.buyInputs &&
+      "repaymentMethod" in parsed.buyInputs &&
+      !isValidRepaymentMethod(parsed.buyInputs.repaymentMethod)
+    ) {
       delete parsed.buyInputs.repaymentMethod;
     }
 
+    if (
+      parsed.buyInputs &&
+      "propertySaleTaxMode" in parsed.buyInputs &&
+      !isValidPropertySaleTaxMode(parsed.buyInputs.propertySaleTaxMode)
+    ) {
+      delete parsed.buyInputs.propertySaleTaxMode;
+    }
+
     if (parsed.rentInputs && "selectedInvestmentOption" in parsed.rentInputs) {
-      const legacyOption = parsed.rentInputs.selectedInvestmentOption as unknown;
-      if (legacyOption === "SPY" || legacyOption === "QQQ") {
-        parsed.rentInputs.selectedInvestmentOption = "GlobalETF";
-      } else if (!isValidInvestmentOption(legacyOption)) {
+      const option = parsed.rentInputs.selectedInvestmentOption as unknown;
+      if (option === "SPY") {
+        // Preserve original S&P 500 13% return rate instead of silently rewriting to 8.5%
+        parsed.rentInputs.selectedInvestmentOption = "Custom";
+        parsed.rentInputs.customInvestmentReturn = 13;
+      } else if (option === "QQQ") {
+        // Preserve original Nasdaq 100 18% return rate instead of silently rewriting to 8.5%
+        parsed.rentInputs.selectedInvestmentOption = "Custom";
+        parsed.rentInputs.customInvestmentReturn = 18;
+      } else if (!isValidInvestmentOption(option)) {
         delete parsed.rentInputs.selectedInvestmentOption;
       }
+    }
+
+    if (
+      !isLegacyPayload &&
+      parsed.rentInputs &&
+      typeof parsed.rentInputs.customInvestmentReturn === "number" &&
+      Number.isFinite(parsed.rentInputs.customInvestmentReturn)
+    ) {
+      parsed.rentInputs.customInvestmentReturn = Math.max(
+        SLIDER_LIMITS.INVESTMENT_RETURN.MIN,
+        Math.min(SLIDER_LIMITS.INVESTMENT_RETURN.MAX, parsed.rentInputs.customInvestmentReturn)
+      );
+    }
+
+    if (parsed.appSettings && "selectedCityId" in parsed.appSettings) {
+      const cityId = parsed.appSettings.selectedCityId;
+      if (cityId !== null && (typeof cityId !== "string" || !getCityDefault(cityId))) {
+        delete parsed.appSettings.selectedCityId;
+      }
+    }
+
+    if (isLegacyPayload) {
+      parsed.isLegacyPayload = true;
     }
 
     return parsed;

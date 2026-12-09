@@ -5,17 +5,17 @@ import { getStateFromURL, updateURLWithState, copyShareableURL, clearURLHash, ha
 export function useURLSync() {
   const { state, dispatch } = useApp();
   const isInitialLoadRef = useRef(true);
+  const skipNextSyncRef = useRef(true);
   const lastStateRef = useRef<string>('');
 
   // Load state from URL on initial mount - use useLayoutEffect for synchronous loading
   useLayoutEffect(() => {
     if (isInitialLoadRef.current) {
       const urlState = getStateFromURL();
-      
+
       if (urlState) {
-        // Apply URL state to context using the new action
+        skipNextSyncRef.current = true;
         dispatch({ type: 'LOAD_STATE_FROM_URL', state: urlState });
-        // Trigger recalculation immediately (no setTimeout needed)
         dispatch({ type: 'RECALCULATE' });
       }
 
@@ -23,24 +23,28 @@ export function useURLSync() {
     }
   }, [dispatch]);
 
-  // Sync state to URL when state changes (but not on initial load)
+  // Sync state to URL only after user-driven changes (never overwrite loaded/legacy URLs on mount or popstate)
   useEffect(() => {
-    if (!isInitialLoadRef.current) {
-      const currentStateString = JSON.stringify({
-        buyInputs: state.buyInputs,
-        rentInputs: state.rentInputs,
-        appSettings: {
-          projectionYears: state.appSettings.projectionYears,
-          showCashOut: state.appSettings.showCashOut,
-          currentLanguage: state.appSettings.currentLanguage,
-        },
-      });
+    const currentStateString = JSON.stringify({
+      buyInputs: state.buyInputs,
+      rentInputs: state.rentInputs,
+      appSettings: {
+        projectionYears: state.appSettings.projectionYears,
+        showCashOut: state.appSettings.showCashOut,
+        currentLanguage: state.appSettings.currentLanguage,
+        selectedCityId: state.appSettings.selectedCityId,
+      },
+    });
 
-      // Only update URL if state actually changed
-      if (currentStateString !== lastStateRef.current) {
-        updateURLWithState(state);
-        lastStateRef.current = currentStateString;
-      }
+    if (skipNextSyncRef.current) {
+      lastStateRef.current = currentStateString;
+      skipNextSyncRef.current = false;
+      return;
+    }
+
+    if (currentStateString !== lastStateRef.current) {
+      updateURLWithState(state);
+      lastStateRef.current = currentStateString;
     }
   }, [state]);
 
@@ -49,7 +53,7 @@ export function useURLSync() {
     const handlePopState = () => {
       const urlState = getStateFromURL();
       if (urlState) {
-        // Apply URL state changes using the new action
+        skipNextSyncRef.current = true;
         dispatch({ type: 'LOAD_STATE_FROM_URL', state: urlState });
         dispatch({ type: 'RECALCULATE' });
       }

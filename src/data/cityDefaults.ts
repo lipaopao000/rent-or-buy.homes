@@ -21,6 +21,7 @@ const CHINA_BASE_DEFAULTS: Partial<BuyInputs & RentInputs> = {
   closingCostsPercentageBuy: 2.5,
   sellingCostsPercentageSell: 1.5,
   mortgageInterestDeduction: false,
+  propertySaleTaxMode: "exempt",
   longTermCapitalGainsTaxRateProperty: 0,
   taxFreeCapitalGainAmount: 0,
   sameAsHomeAppreciation: false,

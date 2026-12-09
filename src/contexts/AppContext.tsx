@@ -1,16 +1,24 @@
 import { createContext, useContext, useReducer } from "react";
 import type { ReactNode } from "react";
 import type { YearlyCalculation } from "../lib/finance/types";
+import { DEFAULT_CITY_ID } from "../data/cityDefaults";
 import {
   INVESTMENT_OPTIONS,
   isValidInvestmentOption,
   type InvestmentOption,
+  type PropertySaleTaxMode,
   type RepaymentMethod,
 } from "../lib/constants";
 
-export type { InvestmentOption, RepaymentMethod };
+export type { InvestmentOption, PropertySaleTaxMode, RepaymentMethod };
 
 export type FilingStatus = "Single" | "Married";
+
+const PROPERTY_SALE_TAX_RATES: Record<PropertySaleTaxMode, number> = {
+  exempt: 0,
+  deemed_1pct: 1,
+  gain_20pct: 20,
+};
 
 // Buy scenario inputs
 export interface BuyInputs {
@@ -34,6 +42,7 @@ export interface BuyInputs {
   // Advanced inputs - tax implications
   marginalTaxRate: number;
   mortgageInterestDeduction: boolean;
+  propertySaleTaxMode?: PropertySaleTaxMode;
   longTermCapitalGainsTaxRateProperty: number;
   taxFreeCapitalGainAmount: number;
   filingStatus: FilingStatus;
@@ -55,6 +64,7 @@ export interface AppSettings {
   projectionYears: number;
   showCashOut: boolean;
   showYearlyMode: boolean;
+  selectedCityId: string | null;
 }
 
 // Complete app state
@@ -64,6 +74,7 @@ export interface AppState {
   appSettings: AppSettings;
   calculations: YearlyCalculation[];
   isCalculationValid: boolean;
+  isLegacyLinkLoaded: boolean;
 }
 
 // Action types with specific field types
@@ -75,10 +86,16 @@ export type AppAction =
   | { type: "TOGGLE_CASH_OUT_MODE" }
   | { type: "TOGGLE_YEARLY_MODE" }
   | { type: "RECALCULATE" }
-  | { type: "LOAD_CITY_DEFAULTS"; cityData: Partial<BuyInputs & RentInputs> }
+  | { type: "DISMISS_LEGACY_LINK_NOTICE" }
+  | { type: "LOAD_CITY_DEFAULTS"; cityId: string; cityData: Partial<BuyInputs & RentInputs> }
   | {
       type: "LOAD_STATE_FROM_URL";
-      state: { buyInputs?: Partial<BuyInputs>; rentInputs?: Partial<RentInputs>; appSettings?: Partial<AppSettings> };
+      state: {
+        buyInputs?: Partial<BuyInputs>;
+        rentInputs?: Partial<RentInputs>;
+        appSettings?: Partial<AppSettings>;
+        isLegacyPayload?: boolean;
+      };
     };
 
 // Default values (Chengdu citywide ~100㎡ standard residence, 2025-2026)
@@ -103,6 +120,7 @@ const defaultBuyInputs: BuyInputs = {
   // Tax implications (满五唯一免征个税)
   marginalTaxRate: 10,
   mortgageInterestDeduction: false,
+  propertySaleTaxMode: "exempt",
   longTermCapitalGainsTaxRateProperty: 0,
   taxFreeCapitalGainAmount: 0,
   filingStatus: "Married",
@@ -122,6 +140,7 @@ const defaultAppSettings: AppSettings = {
   projectionYears: 15,
   showCashOut: false,
   showYearlyMode: false,
+  selectedCityId: DEFAULT_CITY_ID,
 };
 
 const initialState: AppState = {
@@ -130,6 +149,7 @@ const initialState: AppState = {
   appSettings: defaultAppSettings,
   calculations: [],
   isCalculationValid: false,
+  isLegacyLinkLoaded: false,
 };
 
 // Helper function to get investment return rate from single source of truth
@@ -149,6 +169,11 @@ function appReducer(state: AppState, action: AppAction): AppState {
         [action.field]: action.value,
       };
 
+      if (action.field === "propertySaleTaxMode") {
+        const mode = action.value as PropertySaleTaxMode;
+        newBuyInputs.longTermCapitalGainsTaxRateProperty = PROPERTY_SALE_TAX_RATES[mode] ?? 0;
+      }
+
       // If home appreciation rate changes and rent is set to follow it, update rent growth rate
       let newRentInputs = state.rentInputs;
       if (action.field === "homeAppreciationCagr" && state.rentInputs.sameAsHomeAppreciation) {
@@ -158,10 +183,16 @@ function appReducer(state: AppState, action: AppAction): AppState {
         };
       }
 
+      const newAppSettings =
+        action.field === "propertyPrice"
+          ? { ...state.appSettings, selectedCityId: null }
+          : state.appSettings;
+
       return {
         ...state,
         buyInputs: newBuyInputs,
         rentInputs: newRentInputs,
+        appSettings: newAppSettings,
         isCalculationValid: false,
       };
     }
@@ -177,9 +208,15 @@ function appReducer(state: AppState, action: AppAction): AppState {
         newRentInputs.rentGrowthRateAnnual = state.buyInputs.homeAppreciationCagr;
       }
 
+      const newAppSettings =
+        action.field === "currentMonthlyRentAmount"
+          ? { ...state.appSettings, selectedCityId: null }
+          : state.appSettings;
+
       return {
         ...state,
         rentInputs: newRentInputs,
+        appSettings: newAppSettings,
         isCalculationValid: false,
       };
     }
@@ -232,16 +269,38 @@ function appReducer(state: AppState, action: AppAction): AppState {
           ...state.rentInputs,
           ...action.cityData,
         },
+        appSettings: {
+          ...state.appSettings,
+          selectedCityId: action.cityId,
+        },
+        isLegacyLinkLoaded: false,
         isCalculationValid: false,
       };
 
-    case "LOAD_STATE_FROM_URL":
+    case "LOAD_STATE_FROM_URL": {
+      const nextAppSettings: AppSettings = {
+        ...state.appSettings,
+        ...(action.state.appSettings ?? {}),
+        selectedCityId:
+          action.state.appSettings && "selectedCityId" in action.state.appSettings
+            ? (action.state.appSettings.selectedCityId ?? null)
+            : null,
+      };
+
       return {
         ...state,
         ...(action.state.buyInputs && { buyInputs: { ...state.buyInputs, ...action.state.buyInputs } }),
         ...(action.state.rentInputs && { rentInputs: { ...state.rentInputs, ...action.state.rentInputs } }),
-        ...(action.state.appSettings && { appSettings: { ...state.appSettings, ...action.state.appSettings } }),
+        appSettings: nextAppSettings,
+        isLegacyLinkLoaded: Boolean(action.state.isLegacyPayload),
         isCalculationValid: false,
+      };
+    }
+
+    case "DISMISS_LEGACY_LINK_NOTICE":
+      return {
+        ...state,
+        isLegacyLinkLoaded: false,
       };
 
     case "RECALCULATE":
@@ -264,7 +323,7 @@ interface AppContextType {
   updateBuyInput: (field: keyof BuyInputs, value: BuyInputs[keyof BuyInputs]) => void;
   updateRentInput: (field: keyof RentInputs, value: RentInputs[keyof RentInputs]) => void;
   updateAppSetting: (field: keyof AppSettings, value: AppSettings[keyof AppSettings]) => void;
-  loadCityDefaults: (cityData: Partial<BuyInputs & RentInputs>) => void;
+  loadCityDefaults: (cityId: string, cityData: Partial<BuyInputs & RentInputs>) => void;
   recalculate: () => void;
 }
 
@@ -291,8 +350,8 @@ export function AppProvider({ children }: AppProviderProps) {
     dispatch({ type: "UPDATE_APP_SETTING", field, value });
   };
 
-  const loadCityDefaults = (cityData: Partial<BuyInputs & RentInputs>) => {
-    dispatch({ type: "LOAD_CITY_DEFAULTS", cityData });
+  const loadCityDefaults = (cityId: string, cityData: Partial<BuyInputs & RentInputs>) => {
+    dispatch({ type: "LOAD_CITY_DEFAULTS", cityId, cityData });
   };
 
   const recalculate = () => {

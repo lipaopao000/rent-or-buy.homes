@@ -13,8 +13,8 @@ import {
   MORTGAGE_TERMS,
   MORTGAGE_RATE_PRESETS,
   REPAYMENT_METHODS,
+  PROPERTY_SALE_TAX_MODES,
   isValidMortgageTerm,
-  TAX_RATES,
   VALIDATION_LIMITS,
 } from "../../lib/constants";
 import { SliderInput, ButtonGroup } from "./shared";
@@ -575,14 +575,21 @@ export default function BuyInputs({ onSwitchToRent }: BuyInputsProps) {
               </div>
 
               <ButtonGroup
-                options={TAX_RATES.CAPITAL_GAINS.map((rate) => ({
-                  value: rate,
-                  label: `${rate}%`,
+                options={PROPERTY_SALE_TAX_MODES.map((mode) => ({
+                  value: mode,
+                  label: t(`inputs.buy.saleTaxModes.${mode}`),
                 }))}
-                value={buyInputs.longTermCapitalGainsTaxRateProperty}
-                onChange={(value) => handleInputChange("longTermCapitalGainsTaxRateProperty", value)}
-                className="grid grid-cols-4 gap-2"
-                buttonClassName="px-2 py-1 rounded-lg text-xs font-medium transition-colors"
+                value={
+                  buyInputs.propertySaleTaxMode ??
+                  (buyInputs.longTermCapitalGainsTaxRateProperty === 1
+                    ? "deemed_1pct"
+                    : buyInputs.longTermCapitalGainsTaxRateProperty > 0
+                    ? "gain_20pct"
+                    : "exempt")
+                }
+                onChange={(value) => handleInputChange("propertySaleTaxMode", value)}
+                className="grid grid-cols-3 gap-2"
+                buttonClassName="px-2 py-1.5 rounded-lg text-xs font-medium transition-colors"
                 activeClassName="bg-primary-500 text-white"
                 inactiveClassName="bg-gray-200 text-dark-600 hover:bg-gray-300"
               />

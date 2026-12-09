@@ -2,7 +2,16 @@ import type { Metadata } from "next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
 
+const rawSiteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : process.env.VERCEL_URL
+    ? `https://${process.env.VERCEL_URL}`
+    : "https://rent-or-buy.homes");
+
 export const metadata: Metadata = {
+  metadataBase: new URL(rawSiteUrl),
   title: {
     default: "买房还是租房计算器（中国及成都版）| rent-or-buy.homes",
     template: "%s | 买房还是租房计算器",

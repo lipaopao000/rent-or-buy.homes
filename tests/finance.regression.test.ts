@@ -24,6 +24,7 @@ const chengduBuyInputs: BuyInputs = {
   hoaFeeAnnual: 3600,
   marginalTaxRate: 10,
   mortgageInterestDeduction: false,
+  propertySaleTaxMode: "exempt",
   longTermCapitalGainsTaxRateProperty: 0,
   taxFreeCapitalGainAmount: 0,
   filingStatus: "Married",
@@ -43,6 +44,7 @@ const appSettings: AppSettings = {
   projectionYears: 15,
   showCashOut: false,
   showYearlyMode: false,
+  selectedCityId: DEFAULT_CITY_ID,
 };
 
 test("Chengdu default baseline computes valid RMB projections", () => {
@@ -192,4 +194,60 @@ test("formatCurrency formats RMB in zh and en without $ symbol", () => {
       assert.ok(!formatCurrency(val, lang).includes("$"));
     }
   }
+});
+
+test("propertySaleTaxMode deemed_1pct taxes full sale price even at zero appreciation", () => {
+  const flatMarketInputs: BuyInputs = {
+    ...chengduBuyInputs,
+    homeAppreciationCagr: 0,
+    propertySaleTaxMode: "deemed_1pct",
+    longTermCapitalGainsTaxRateProperty: 1,
+  };
+  const deemedResults = calculateAllScenarios(flatMarketInputs, chengduRentInputs, appSettings);
+  assertClose(deemedResults.yearlyResults[0].buy.capitalGainOnProperty, 0);
+  assertClose(deemedResults.yearlyResults[0].buy.taxOnPropertyGain, 18000);
+
+  const exemptResults = calculateAllScenarios(
+    { ...flatMarketInputs, propertySaleTaxMode: "exempt", longTermCapitalGainsTaxRateProperty: 0 },
+    chengduRentInputs,
+    appSettings
+  );
+  assertClose(exemptResults.yearlyResults[0].buy.taxOnPropertyGain, 0);
+
+  const gain20FlatResults = calculateAllScenarios(
+    { ...flatMarketInputs, propertySaleTaxMode: "gain_20pct", longTermCapitalGainsTaxRateProperty: 20 },
+    chengduRentInputs,
+    appSettings
+  );
+  assertClose(gain20FlatResults.yearlyResults[0].buy.taxOnPropertyGain, 0);
+
+  const gain20AppreciatedResults = calculateAllScenarios(
+    { ...chengduBuyInputs, homeAppreciationCagr: 5, propertySaleTaxMode: "gain_20pct", longTermCapitalGainsTaxRateProperty: 20 },
+    chengduRentInputs,
+    appSettings
+  );
+  const year15 = gain20AppreciatedResults.yearlyResults[14].buy;
+  assertClose(year15.taxOnPropertyGain, year15.capitalGainOnProperty * 0.2);
+});
+
+test("China fixed first-home mortgage interest deduction applies ¥1,000/mo up to 20 years when loan has interest", () => {
+  const results = calculateAllScenarios(
+    { ...chengduBuyInputs, mortgageInterestDeduction: true, marginalTaxRate: 10 },
+    chengduRentInputs,
+    { ...appSettings, projectionYears: 30 }
+  );
+
+  for (let i = 0; i < 20; i++) {
+    assertClose(results.yearlyResults[i].buy.taxSavingsFromDeduction, 1200);
+  }
+  for (let i = 20; i < 30; i++) {
+    assertClose(results.yearlyResults[i].buy.taxSavingsFromDeduction, 0);
+  }
+
+  const paidInFull = calculateAllScenarios(
+    { ...chengduBuyInputs, downPaymentPercentage: 100, mortgageInterestDeduction: true, marginalTaxRate: 10 },
+    chengduRentInputs,
+    appSettings
+  );
+  assertClose(paidInFull.yearlyResults[0].buy.taxSavingsFromDeduction, 0);
 });

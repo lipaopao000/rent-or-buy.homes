@@ -9,7 +9,7 @@ import type {
   CalculationFormulas,
   RepaymentMethod,
 } from './types';
-import { INVESTMENT_OPTIONS, isValidInvestmentOption } from '../constants';
+import { CHINA_MORTGAGE_DEDUCTION, INVESTMENT_OPTIONS, isValidInvestmentOption } from '../constants';
 
 /**
  * Calculate monthly mortgage payment using standard PMT formula (or first-month payment for equal principal)
@@ -171,9 +171,13 @@ export function calculateBuyScenarioForYear(
   // Mortgage payments (use actual annual payments from schedule, which will be 0 after loan is paid off)
   const annualMortgagePayment = mortgageBreakdown.annualInterestPaid + mortgageBreakdown.annualPrincipalPaid;
 
-  // Tax savings from mortgage interest deduction
-  const taxSavingsFromDeduction = buyInputs.mortgageInterestDeduction
-    ? (mortgageBreakdown.annualInterestPaid * buyInputs.marginalTaxRate) / 100
+  // Tax savings from China's fixed first-home mortgage interest deduction (¥1,000/mo, up to 240 months / 20 years)
+  const isDeductionEligible =
+    buyInputs.mortgageInterestDeduction &&
+    year <= CHINA_MORTGAGE_DEDUCTION.MAX_YEARS &&
+    mortgageBreakdown.annualInterestPaid > 0;
+  const taxSavingsFromDeduction = isDeductionEligible
+    ? (CHINA_MORTGAGE_DEDUCTION.MONTHLY_ALLOWANCE * 12 * buyInputs.marginalTaxRate) / 100
     : 0;
 
   // Cash outflow calculation
@@ -222,7 +226,18 @@ export function calculateBuyScenarioForYear(
   const proceedsBeforeTaxAndLoanRepayment = sellingPrice - sellingCostsAmount;
   const capitalGainOnProperty = sellingPrice - buyInputs.propertyPrice;
   const taxableGainOnProperty = Math.max(0, capitalGainOnProperty - preliminary.taxFreeCapitalGainAmount);
-  const taxOnPropertyGain = (taxableGainOnProperty * buyInputs.longTermCapitalGainsTaxRateProperty) / 100;
+
+  let taxOnPropertyGain = 0;
+  if (buyInputs.propertySaleTaxMode === 'exempt') {
+    taxOnPropertyGain = 0;
+  } else if (buyInputs.propertySaleTaxMode === 'deemed_1pct') {
+    taxOnPropertyGain = sellingPrice * 0.01;
+  } else if (buyInputs.propertySaleTaxMode === 'gain_20pct') {
+    taxOnPropertyGain = taxableGainOnProperty * 0.2;
+  } else {
+    // Legacy URL fallback without explicit propertySaleTaxMode
+    taxOnPropertyGain = (taxableGainOnProperty * buyInputs.longTermCapitalGainsTaxRateProperty) / 100;
+  }
 
   // Calculate tax on additional investment portfolio if applicable
   let taxOnAdditionalInvestment = 0;
@@ -425,9 +440,16 @@ export function generateCalculationFormulas(
     investmentGrowth: `Portfolio Value = (Previous Value + New Investment) × (1 + ${preliminary.investmentReturnRate}%)`,
 
     taxCalculations: {
-      mortgageInterestDeduction: `Tax Savings = Annual Interest × ${buyInputs.marginalTaxRate}% = ¥X × ${buyInputs.marginalTaxRate}% = ¥Y`,
+      mortgageInterestDeduction: `Tax Savings = ¥${CHINA_MORTGAGE_DEDUCTION.MONTHLY_ALLOWANCE.toLocaleString()}/mo × 12 × ${buyInputs.marginalTaxRate}% (up to ${CHINA_MORTGAGE_DEDUCTION.MAX_MONTHS} months)`,
 
-      propertyCapitalGains: `Property Tax = max(0, (Sale Price - ¥${buyInputs.propertyPrice.toLocaleString()}) - ¥${preliminary.taxFreeCapitalGainAmount.toLocaleString()}) × ${buyInputs.longTermCapitalGainsTaxRateProperty}%`,
+      propertyCapitalGains:
+        buyInputs.propertySaleTaxMode === 'deemed_1pct'
+          ? `Property Tax = Sale Price × 1%`
+          : buyInputs.propertySaleTaxMode === 'exempt'
+          ? `Property Tax = ¥0 (5+ yr sole home exempt)`
+          : `Property Tax = max(0, (Sale Price - ¥${buyInputs.propertyPrice.toLocaleString()}) - ¥${preliminary.taxFreeCapitalGainAmount.toLocaleString()}) × ${
+              buyInputs.propertySaleTaxMode === 'gain_20pct' ? 20 : buyInputs.longTermCapitalGainsTaxRateProperty
+            }%`,
 
       investmentCapitalGains: `Investment Tax = max(0, Portfolio Value - Total Invested) × ${rentInputs.longTermCapitalGainsTaxRateInvestment}%`,
     },

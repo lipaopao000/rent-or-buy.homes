@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import LZString from "lz-string";
 
 import {
   clearURLHash,
+  CURRENT_STATE_SCHEMA_VERSION,
+  deserializeState,
   getStateFromURL,
   hasStateInURL,
   serializeState,
@@ -40,6 +43,7 @@ function createAppState(propertyPrice: number): AppState {
       hoaFeeAnnual: 3600,
       marginalTaxRate: 10,
       mortgageInterestDeduction: false,
+      propertySaleTaxMode: "exempt",
       longTermCapitalGainsTaxRateProperty: 0,
       taxFreeCapitalGainAmount: 0,
       filingStatus: "Married",
@@ -57,9 +61,11 @@ function createAppState(propertyPrice: number): AppState {
       projectionYears: 15,
       showCashOut: false,
       showYearlyMode: false,
+      selectedCityId: "chengdu-all",
     },
     calculations: [],
     isCalculationValid: true,
+    isLegacyLinkLoaded: false,
   };
 }
 
@@ -109,6 +115,8 @@ test("query state takes priority over legacy hash state", () => {
 
   const state = getStateFromURL();
   assert.equal(state?.buyInputs?.propertyPrice, 2200000);
+  assert.equal(state?.schemaVersion, CURRENT_STATE_SCHEMA_VERSION);
+  assert.equal(state?.isLegacyPayload, undefined);
   assert.equal(hasStateInURL(), true);
 });
 
@@ -146,31 +154,60 @@ test("clearURLHash removes serialized state while keeping unrelated query params
   assert.equal(hasStateInURL(), false);
 });
 
-test("repaymentMethod and new China InvestmentOption round-trip cleanly", () => {
+test("repaymentMethod, propertySaleTaxMode, selectedCityId, and InvestmentOption round-trip cleanly", () => {
   const state = createAppState(2100000);
   state.buyInputs.repaymentMethod = "equal_principal";
+  state.buyInputs.propertySaleTaxMode = "deemed_1pct";
   state.rentInputs.selectedInvestmentOption = "GlobalETF";
+  state.appSettings.selectedCityId = "beijing";
 
   setWindowURL(`https://rent-or-buy.homes/?s=${serializeState(state)}`);
   const restored = getStateFromURL();
   assert.equal(restored?.buyInputs?.repaymentMethod, "equal_principal");
+  assert.equal(restored?.buyInputs?.propertySaleTaxMode, "deemed_1pct");
   assert.equal(restored?.rentInputs?.selectedInvestmentOption, "GlobalETF");
+  assert.equal(restored?.appSettings?.selectedCityId, "beijing");
 });
 
-test("legacy SPY/QQQ investment options map to GlobalETF and invalid values are dropped", () => {
-  const legacyState = createAppState(1800000);
-  (legacyState.rentInputs as unknown as { selectedInvestmentOption: string }).selectedInvestmentOption = "SPY";
-  (legacyState.buyInputs as unknown as { repaymentMethod: string }).repaymentMethod = "invalid_method";
+test("v2 customInvestmentReturn is clamped to [0, 20] and invalid enums/cityIds are dropped", () => {
+  const state = createAppState(1800000);
+  state.rentInputs.selectedInvestmentOption = "Custom";
+  state.rentInputs.customInvestmentReturn = 35;
+  (state.buyInputs as unknown as { propertySaleTaxMode: string }).propertySaleTaxMode = "bogus_tax";
+  (state.buyInputs as unknown as { repaymentMethod: string }).repaymentMethod = "invalid_method";
+  state.appSettings.selectedCityId = "nonexistent-city";
 
-  setWindowURL(`https://rent-or-buy.homes/?s=${serializeState(legacyState)}`);
+  setWindowURL(`https://rent-or-buy.homes/?s=${serializeState(state)}`);
   const restored = getStateFromURL();
-  assert.equal(restored?.rentInputs?.selectedInvestmentOption, "GlobalETF");
+  assert.equal(restored?.rentInputs?.customInvestmentReturn, 20);
+  assert.equal(restored?.buyInputs?.propertySaleTaxMode, undefined);
   assert.equal(restored?.buyInputs?.repaymentMethod, undefined);
+  assert.equal(restored?.appSettings?.selectedCityId, undefined);
+});
 
-  const unknownOptState = createAppState(1800000);
-  (unknownOptState.rentInputs as unknown as { selectedInvestmentOption: string }).selectedInvestmentOption = "BOGUS";
-  setWindowURL(`https://rent-or-buy.homes/?s=${serializeState(unknownOptState)}`);
-  assert.equal(getStateFromURL()?.rentInputs?.selectedInvestmentOption, undefined);
+test("legacy SPY/QQQ payloads preserve original 13%/18% return rates and flag isLegacyPayload", () => {
+  const legacySpyPayload = LZString.compressToEncodedURIComponent(
+    JSON.stringify({
+      buyInputs: { propertyPrice: 1500000, mortgageTermYears: 30 },
+      rentInputs: { selectedInvestmentOption: "SPY", customInvestmentReturn: 10 },
+      appSettings: { projectionYears: 15, showCashOut: false, currentLanguage: "en" },
+    })
+  );
+  const restoredSpy = deserializeState(legacySpyPayload);
+  assert.equal(restoredSpy?.isLegacyPayload, true);
+  assert.equal(restoredSpy?.rentInputs?.selectedInvestmentOption, "Custom");
+  assert.equal(restoredSpy?.rentInputs?.customInvestmentReturn, 13);
+
+  const legacyQqqPayload = LZString.compressToEncodedURIComponent(
+    JSON.stringify({
+      buyInputs: { propertyPrice: 1950000 },
+      rentInputs: { selectedInvestmentOption: "QQQ" },
+    })
+  );
+  const restoredQqq = deserializeState(legacyQqqPayload);
+  assert.equal(restoredQqq?.isLegacyPayload, true);
+  assert.equal(restoredQqq?.rentInputs?.selectedInvestmentOption, "Custom");
+  assert.equal(restoredQqq?.rentInputs?.customInvestmentReturn, 18);
 });
 
 for (const term of [1, 15, 20, 25, 30, 35]) {

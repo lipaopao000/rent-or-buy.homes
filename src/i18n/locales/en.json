@@ -73,6 +73,10 @@
     "cta": {
       "editInputs": "Edit My Inputs"
     },
+    "legacyNotice": {
+      "message": "Loaded a legacy pre-localization (USD) shared link: original figures and investment return rates are preserved without FX conversion and displayed with ¥. Pick a China city preset or adjust inputs if needed.",
+      "dismiss": "Dismiss"
+    },
     "methodology": {
       "button": "How is this calculated?",
       "buttonTitle": "Learn about our calculation methodology",
@@ -175,9 +179,14 @@
       "marginalTaxRate": "Marginal Income Tax Rate",
       "marginalTaxRateTip": "Used only if mortgage interest deduction is enabled.",
       "mortgageDeduction": "Include Mortgage Interest Tax Deduction",
-      "mortgageDeductionTip": "China's special deduction is capped at ¥1,000/month taxable income reduction for first-home loans; disabled by default for conservative comparison.",
+      "mortgageDeductionTip": "Models China's first-home mortgage interest special deduction: fixed ¥1,000/month taxable income reduction (¥12,000/yr × marginal tax rate) for up to 240 months (20 years) while interest is being paid.",
       "capitalGainsTax": "Property Sale Tax (0% if 5+ yrs & sole home)",
-      "capitalGainsTaxTip": "Individual home sales held 5+ years as sole family residence are tax-exempt (0%); otherwise typically 1% deemed tax or 20% on net gain.",
+      "capitalGainsTaxTip": "Three common Chinese residential sale tax modes: 0% exempt (5+ years sole family home), 1% deemed tax on full sale price, or 20% on net capital gain.",
+      "saleTaxModes": {
+        "exempt": "Exempt 0%",
+        "deemed_1pct": "1% Sale Price",
+        "gain_20pct": "20% Net Gain"
+      },
       "switchToRent": "Switch to Rent & Invest",
       "years": "Years"
     },
