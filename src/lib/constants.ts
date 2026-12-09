@@ -102,6 +102,12 @@ export function isValidPropertySaleTaxMode(value: unknown): value is PropertySal
 
 export const MORTGAGE_TERMS = [15, 20, 30] as const;
 
+export const PROJECTION_HORIZONS = [10, 15, 20, 30, 40] as const;
+
+export function isValidProjectionYears(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 1 && value <= 40;
+}
+
 export const VALIDATION_LIMITS = {
   PERCENTAGE: { min: 0, max: 100 },
   POSITIVE_NUMBER: { min: 0 },

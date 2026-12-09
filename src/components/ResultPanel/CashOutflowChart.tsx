@@ -25,30 +25,7 @@ export default function CashOutflowChart({ className = "" }: CashOutflowChartPro
 
   // Prepare chart data
   const years = results.yearlyResults.map((r) => r.year);
-
-  // Helper function to generate filtered year labels for mobile
-  const getFilteredYearLabels = (years: number[]): (string | number)[] => {
-    const totalYears = years.length;
-
-    if (totalYears <= 15) {
-      return years;
-    }
-
-    const filteredLabels: (string | number)[] = new Array(totalYears).fill("");
-
-    if (totalYears <= 20) {
-      for (let i = 1; i < totalYears; i += 2) {
-        filteredLabels[i] = years[i];
-      }
-    } else {
-      filteredLabels[0] = years[0];
-      for (let i = 4; i < totalYears; i += 5) {
-        filteredLabels[i] = years[i];
-      }
-    }
-
-    return filteredLabels;
-  };
+  const formatXAxis = (value: string) => theme.formatters.yearAxisLabel(value, years.length);
 
   // Calculate annual cash outflows (always tax-adjusted)
   const buyOnlyData = results.yearlyResults.map((r) => r.buy.adjustedCashOutflow);
@@ -188,6 +165,8 @@ export default function CashOutflowChart({ className = "" }: CashOutflowChartPro
           colors: theme.chartStyles.axis.labelColor,
         },
         rotate: 0,
+        hideOverlappingLabels: false,
+        formatter: formatXAxis,
       },
       axisBorder: {
         show: false,
@@ -217,8 +196,8 @@ export default function CashOutflowChart({ className = "" }: CashOutflowChartPro
       theme: "light",
       shared: true,
       intersect: false,
-      custom: function ({ series, dataPointIndex, w }) {
-        const year = w.globals.categoryLabels[dataPointIndex] || years[dataPointIndex];
+      custom: function ({ series, dataPointIndex }) {
+        const year = years[dataPointIndex];
 
         const buyOnlyValue = series[0][dataPointIndex];
         const buyInvestmentValue = series[1][dataPointIndex];
@@ -294,7 +273,11 @@ export default function CashOutflowChart({ className = "" }: CashOutflowChartPro
             },
           },
           xaxis: {
-            categories: getFilteredYearLabels(years),
+            categories: years,
+            labels: {
+              hideOverlappingLabels: false,
+              formatter: formatXAxis,
+            },
           },
         },
       },
@@ -343,7 +326,7 @@ export default function CashOutflowChart({ className = "" }: CashOutflowChartPro
             },
           },
           xaxis: {
-            categories: getFilteredYearLabels(years),
+            categories: years,
             title: {
               text: t("charts.cashFlow.years"),
               style: {
@@ -358,6 +341,8 @@ export default function CashOutflowChart({ className = "" }: CashOutflowChartPro
                 colors: theme.chartStyles.axis.labelColor,
               },
               rotate: 0,
+              hideOverlappingLabels: false,
+              formatter: formatXAxis,
             },
           },
         },

@@ -2,6 +2,7 @@ import LZString from "lz-string";
 import {
   isValidInvestmentOption,
   isValidMortgageTerm,
+  isValidProjectionYears,
   isValidPropertySaleTaxMode,
   isValidRepaymentMethod,
   SLIDER_LIMITS,
@@ -136,6 +137,14 @@ export function deserializeState(value: string): SerializableState | null {
       if (cityId !== null && (typeof cityId !== "string" || !getCityDefault(cityId))) {
         delete parsed.appSettings.selectedCityId;
       }
+    }
+
+    if (
+      parsed.appSettings &&
+      "projectionYears" in parsed.appSettings &&
+      !isValidProjectionYears(parsed.appSettings.projectionYears)
+    ) {
+      delete parsed.appSettings.projectionYears;
     }
 
     if (isLegacyPayload) {

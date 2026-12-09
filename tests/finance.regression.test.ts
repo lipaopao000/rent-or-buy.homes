@@ -251,3 +251,29 @@ test("China fixed first-home mortgage interest deduction applies ¥1,000/mo up t
   );
   assertClose(paidInFull.yearlyResults[0].buy.taxSavingsFromDeduction, 0);
 });
+
+test("40-year projection covers post-mortgage years 31-40 cleanly", () => {
+  const results = calculateAllScenarios(chengduBuyInputs, chengduRentInputs, {
+    ...appSettings,
+    projectionYears: 40,
+  });
+
+  assert.equal(results.projectionYears, 40);
+  assert.equal(results.yearlyResults.length, 40);
+  assertClose(results.yearlyResults[29].buy.remainingMortgageBalance, 0);
+
+  for (const { buy } of results.yearlyResults.slice(30)) {
+    assertClose(buy.mortgagePayment, 0);
+    assertClose(buy.mortgageInterest, 0);
+    assertClose(buy.mortgagePrincipal, 0);
+    assertClose(buy.remainingMortgageBalance, 0);
+    assertClose(buy.adjustedCashOutflow, buy.totalHoldingCosts);
+  }
+
+  assert.ok(
+    results.yearlyResults[39].buy.netAssetValueNotCashOut > results.yearlyResults[29].buy.netAssetValueNotCashOut
+  );
+  assert.ok(
+    results.yearlyResults[39].rent.netAssetValueNotCashOut > results.yearlyResults[29].rent.netAssetValueNotCashOut
+  );
+});

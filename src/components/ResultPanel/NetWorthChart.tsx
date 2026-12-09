@@ -33,31 +33,8 @@ export default function NetWorthChart({ className = "" }: NetWorthChartProps) {
     showCashOut ? r.rent.netAssetValueCashOut : r.rent.netAssetValueNotCashOut
   );
 
-  // Helper function to generate filtered year labels for mobile
-  const getFilteredYearLabels = (years: number[]): (string | number)[] => {
-    const totalYears = years.length;
-
-    if (totalYears <= 15) {
-      return years;
-    }
-
-    const filteredLabels: (string | number)[] = new Array(totalYears).fill("");
-
-    if (totalYears <= 20) {
-      for (let i = 1; i < totalYears; i += 2) {
-        filteredLabels[i] = years[i];
-      }
-    } else {
-      filteredLabels[0] = years[0];
-      for (let i = 4; i < totalYears; i += 5) {
-        filteredLabels[i] = years[i];
-      }
-    }
-
-    return filteredLabels;
-  };
-
   const formatYAxis = (value: number) => formatCurrency(value, i18n.language);
+  const formatXAxis = (value: string) => theme.formatters.yearAxisLabel(value, years.length);
 
   const chartOptions: ApexOptions = {
     chart: {
@@ -136,6 +113,8 @@ export default function NetWorthChart({ className = "" }: NetWorthChartProps) {
           colors: "#64748b",
         },
         rotate: 0,
+        hideOverlappingLabels: false,
+        formatter: formatXAxis,
       },
       axisBorder: {
         show: false,
@@ -165,8 +144,8 @@ export default function NetWorthChart({ className = "" }: NetWorthChartProps) {
       theme: "light",
       shared: true,
       intersect: false,
-      custom: function ({ series, dataPointIndex, w }) {
-        const year = w.globals.categoryLabels[dataPointIndex] || years[dataPointIndex];
+      custom: function ({ series, dataPointIndex }) {
+        const year = years[dataPointIndex];
         const buyValue = series[0][dataPointIndex];
         const rentValue = series[1][dataPointIndex];
 
@@ -217,7 +196,7 @@ export default function NetWorthChart({ className = "" }: NetWorthChartProps) {
             },
           },
           xaxis: {
-            categories: getFilteredYearLabels(years),
+            categories: years,
             title: {
               text: t("charts.netWorth.years"),
               style: {
@@ -232,6 +211,8 @@ export default function NetWorthChart({ className = "" }: NetWorthChartProps) {
                 colors: "#64748b",
               },
               rotate: 0,
+              hideOverlappingLabels: false,
+              formatter: formatXAxis,
             },
           },
           yaxis: {
@@ -276,7 +257,7 @@ export default function NetWorthChart({ className = "" }: NetWorthChartProps) {
             },
           },
           xaxis: {
-            categories: getFilteredYearLabels(years),
+            categories: years,
             title: {
               text: t("charts.netWorth.years"),
               style: {
@@ -291,6 +272,8 @@ export default function NetWorthChart({ className = "" }: NetWorthChartProps) {
                 colors: "#64748b",
               },
               rotate: 0,
+              hideOverlappingLabels: false,
+              formatter: formatXAxis,
             },
           },
           yaxis: {

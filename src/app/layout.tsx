@@ -33,7 +33,7 @@ export const metadata: Metadata = {
     type: "website",
     siteName: "买房还是租房计算器（中国版）",
     title: "买房还是租房计算器（中国及成都版）",
-    description: "一键对比成都及国内主要城市买房与租房投资在 10–30 年后的真实净资产差异。",
+    description: "一键对比成都及国内主要城市买房与租房投资在 10–40 年后的真实净资产差异。",
     images: [
       {
         url: "/title3.png",
@@ -45,7 +45,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "买房还是租房计算器（中国及成都版）",
-    description: "基于中国与成都房产市场数据，算清 10–30 年后买房还是租房让你更富有。",
+    description: "基于中国与成都房产市场数据，算清 10–40 年后买房还是租房让你更富有。",
     images: ["/title3.png"],
   },
   robots: {

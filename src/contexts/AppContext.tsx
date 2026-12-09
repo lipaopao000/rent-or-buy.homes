@@ -137,7 +137,7 @@ const defaultRentInputs: RentInputs = {
 
 const defaultAppSettings: AppSettings = {
   currentLanguage: "zh",
-  projectionYears: 15,
+  projectionYears: 30,
   showCashOut: false,
   showYearlyMode: false,
   selectedCityId: DEFAULT_CITY_ID,

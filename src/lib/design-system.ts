@@ -318,6 +318,14 @@ export const formatters = {
   percentage: (value: number): string => {
     return `${value.toFixed(1)}%`;
   },
+
+  yearAxisLabel: (value: string | number, totalYears: number): string => {
+    const year = Number(value);
+    if (!Number.isFinite(year)) return String(value);
+    if (totalYears <= 15) return String(year);
+    if (totalYears <= 20) return year === 1 || year % 2 === 0 ? String(year) : "";
+    return year === 1 || year % 5 === 0 ? String(year) : "";
+  },
 } as const;
 
 // =============================================================================

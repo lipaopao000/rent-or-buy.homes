@@ -154,12 +154,13 @@ test("clearURLHash removes serialized state while keeping unrelated query params
   assert.equal(hasStateInURL(), false);
 });
 
-test("repaymentMethod, propertySaleTaxMode, selectedCityId, and InvestmentOption round-trip cleanly", () => {
+test("repaymentMethod, propertySaleTaxMode, selectedCityId, projectionYears 40, and InvestmentOption round-trip cleanly", () => {
   const state = createAppState(2100000);
   state.buyInputs.repaymentMethod = "equal_principal";
   state.buyInputs.propertySaleTaxMode = "deemed_1pct";
   state.rentInputs.selectedInvestmentOption = "GlobalETF";
   state.appSettings.selectedCityId = "beijing";
+  state.appSettings.projectionYears = 40;
 
   setWindowURL(`https://rent-or-buy.homes/?s=${serializeState(state)}`);
   const restored = getStateFromURL();
@@ -167,6 +168,16 @@ test("repaymentMethod, propertySaleTaxMode, selectedCityId, and InvestmentOption
   assert.equal(restored?.buyInputs?.propertySaleTaxMode, "deemed_1pct");
   assert.equal(restored?.rentInputs?.selectedInvestmentOption, "GlobalETF");
   assert.equal(restored?.appSettings?.selectedCityId, "beijing");
+  assert.equal(restored?.appSettings?.projectionYears, 40);
+});
+
+test("invalid projectionYears values are stripped during URL deserialization", () => {
+  for (const badYears of [0, -5, 15.5, 100, null]) {
+    const state = createAppState(1800000);
+    state.appSettings.projectionYears = badYears as number;
+    setWindowURL(`https://rent-or-buy.homes/?s=${serializeState(state)}`);
+    assert.equal(getStateFromURL()?.appSettings?.projectionYears, undefined);
+  }
 });
 
 test("v2 customInvestmentReturn is clamped to [0, 20] and invalid enums/cityIds are dropped", () => {

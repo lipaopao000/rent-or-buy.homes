@@ -404,7 +404,7 @@ export default function DebugPanel() {
                 </tr>
               </thead>
               <tbody>
-                {results.yearlyResults.slice(0, Math.min(20, results.projectionYears)).map((yearData) => {
+                {results.yearlyResults.map((yearData) => {
                   const netWorth = getNetWorthComparison(yearData.year, state.appSettings.showCashOut);
                   const cashDiff = yearData.buy.adjustedCashOutflow - yearData.rent.cashOutflow;
                   

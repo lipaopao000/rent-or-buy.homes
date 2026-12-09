@@ -1,22 +1,11 @@
 import { useTranslation } from "react-i18next";
 import { useApp } from "../../contexts";
-
-interface TimeHorizonOption {
-  years: number;
-  key: string;
-}
+import { PROJECTION_HORIZONS } from "../../lib/constants";
 
 export default function TimeHorizonSelector() {
   const { t } = useTranslation();
   const { state, dispatch } = useApp();
   const currentYears = state.appSettings.projectionYears;
-
-  const TIME_HORIZON_OPTIONS: TimeHorizonOption[] = [
-    { years: 10, key: "10" },
-    { years: 15, key: "15" },
-    { years: 20, key: "20" },
-    { years: 30, key: "30" }
-  ];
 
   const handleYearChange = (years: number) => {
     dispatch({ type: "SET_PROJECTION_YEARS", years });
@@ -25,9 +14,9 @@ export default function TimeHorizonSelector() {
   return (
     <div className="mb-6">
       <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
-        <span className="text-sm font-medium text-dark-500">{t('hero.timeHorizon.label')}</span>
-        <div className="flex bg-dark-100 rounded-lg p-1" role="group" aria-label={t('hero.timeHorizon.label')}>
-          {TIME_HORIZON_OPTIONS.map(({ years, key }) => (
+        <span className="text-sm font-medium text-dark-500">{t("hero.timeHorizon.label")}</span>
+        <div className="flex flex-wrap bg-dark-100 rounded-lg p-1 gap-0.5" role="group" aria-label={t("hero.timeHorizon.label")}>
+          {PROJECTION_HORIZONS.map((years) => (
             <button
               key={years}
               onClick={() => handleYearChange(years)}
@@ -38,7 +27,7 @@ export default function TimeHorizonSelector() {
                   : "text-dark-600 hover:bg-dark-200 active:bg-dark-300"
               }`}
             >
-              {t(`hero.timeHorizon.options.${key}`)}
+              {t(`hero.timeHorizon.options.${years}`)}
             </button>
           ))}
         </div>
