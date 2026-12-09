@@ -101,14 +101,14 @@ export default function RentInputs({ onSwitchToBuy }: RentInputsProps) {
             <span className="text-xs text-dark-500">¥</span>
             <input
               type="text"
-              value={formatDisplayValue("currentMonthlyRentAmount", ["currentMonthlyRentAmount"])}
+              value={formatDisplayValue("currentMonthlyRentAmount", ["currentMonthlyRentAmount"], i18n.language)}
               onChange={(e) => {
                 const rawValue = e.target.value.replace(/,/g, "");
                 handleNumberInputChange("currentMonthlyRentAmount", rawValue, (val) => parseFormattedNumber(val));
               }}
               onBlur={() => handleNumberInputBlur("currentMonthlyRentAmount", (val) => parseFormattedNumber(val))}
               className="w-24 px-2 py-1 text-sm font-semibold text-secondary-700 bg-secondary-100 border border-secondary-200 rounded-lg focus:outline-none text-center"
-              placeholder="3,600"
+              placeholder={isZh ? "3600" : "3,600"}
             />
           </div>
         </div>

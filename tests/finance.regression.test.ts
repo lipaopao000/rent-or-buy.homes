@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { calculateAllScenarios } from "../src/lib/finance/calculations";
 import { cityDefaults, DEFAULT_CITY_ID, getCityDefault } from "../src/data/cityDefaults";
-import { formatCurrency } from "../src/lib/inputUtils";
+import { formatCurrency, formatExactCurrency, formatNumberWithCommas } from "../src/lib/inputUtils";
 import type { AppSettings, BuyInputs, RentInputs } from "../src/contexts/AppContext";
 
 function assertClose(actual: number, expected: number, epsilon = 1e-6): void {
@@ -181,10 +181,24 @@ test("cityDefaults includes Chengdu + 7 main urban districts and valid China cit
   }
 });
 
-test("formatCurrency formats RMB in zh and en without $ symbol", () => {
+test("formatCurrency, formatExactCurrency, and formatNumberWithCommas use 4-digit grouping in zh and 3-digit in en", () => {
+  assert.equal(formatNumberWithCommas(3600, "zh"), "3600");
+  assert.equal(formatNumberWithCommas(12000, "zh"), "1,2000");
+  assert.equal(formatNumberWithCommas(1800000, "zh"), "180,0000");
+  assert.equal(formatNumberWithCommas(125000000, "zh"), "1,2500,0000");
+  assert.equal(formatNumberWithCommas(-1800000, "zh"), "-180,0000");
+
+  assert.equal(formatNumberWithCommas(3600, "en"), "3,600");
+  assert.equal(formatNumberWithCommas(1800000, "en"), "1,800,000");
+  assert.equal(formatNumberWithCommas(125000000, "en"), "125,000,000");
+
+  assert.equal(formatExactCurrency(3600, "zh"), "¥3600");
+  assert.equal(formatExactCurrency(1800000, "zh"), "¥180,0000");
+  assert.equal(formatExactCurrency(1800000, "en"), "¥1,800,000");
+
   assert.equal(formatCurrency(1800000, "zh"), "¥180万");
   assert.equal(formatCurrency(125000000, "zh"), "¥1.25亿");
-  assert.equal(formatCurrency(3600, "zh"), "¥3,600");
+  assert.equal(formatCurrency(3600, "zh"), "¥3600");
   assert.equal(formatCurrency(-250000, "zh"), "-¥25万");
   assert.equal(formatCurrency(0, "zh"), "¥0");
   assert.equal(formatCurrency(1800000, "en"), "¥1.80M");
@@ -193,6 +207,7 @@ test("formatCurrency formats RMB in zh and en without $ symbol", () => {
   for (const lang of ["zh", "en"]) {
     for (const val of [0, 3600, 360000, 1800000, 150000000, -500000]) {
       assert.ok(!formatCurrency(val, lang).includes("$"));
+      assert.ok(!formatExactCurrency(val, lang).includes("$"));
     }
   }
 });

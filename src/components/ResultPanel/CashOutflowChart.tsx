@@ -79,7 +79,7 @@ export default function CashOutflowChart({ className = "" }: CashOutflowChartPro
 
   const { formatters } = theme;
   const formatValue = (value: number) => formatRmbCompact(value, i18n.language);
-  const formatCurrency = formatters.currency;
+  const formatCurrency = (value: number) => formatters.currency(value, i18n.language);
 
   const chartOptions: ApexOptions = {
     chart: {

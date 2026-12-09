@@ -164,7 +164,7 @@ export default function NetWorthChart({ className = "" }: NetWorthChartProps) {
             <div style="${theme.tooltipStyles.colorDot(color)}"></div>
             <div style="${theme.tooltipStyles.itemText}">
               <span style="${theme.tooltipStyles.label}">${label}:</span>
-              <span style="${theme.tooltipStyles.value}">${theme.formatters.currency(value)}</span>
+              <span style="${theme.tooltipStyles.value}">${theme.formatters.currency(value, i18n.language)}</span>
             </div>
           </div>
         `;

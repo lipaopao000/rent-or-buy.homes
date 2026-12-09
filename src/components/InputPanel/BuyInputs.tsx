@@ -111,14 +111,14 @@ export default function BuyInputs({ onSwitchToRent }: BuyInputsProps) {
             <span className="text-xs text-dark-500">¥</span>
             <input
               type="text"
-              value={formatDisplayValue("propertyPrice", ["propertyPrice", "hoaFeeAnnual"])}
+              value={formatDisplayValue("propertyPrice", ["propertyPrice", "hoaFeeAnnual"], i18n.language)}
               onChange={(e) => {
                 const rawValue = e.target.value.replace(/,/g, "");
                 handleNumberInputChange("propertyPrice", rawValue, (val) => parseFormattedNumber(val));
               }}
               onBlur={() => handleNumberInputBlur("propertyPrice", (val) => parseFormattedNumber(val))}
               className="w-28 px-2 py-1 text-sm font-semibold text-primary-700 bg-primary-100 border border-primary-200 rounded-lg focus:outline-none text-center"
-              placeholder="1,800,000"
+              placeholder={i18n.language.startsWith("zh") ? "180,0000" : "1,800,000"}
             />
           </div>
         </div>
@@ -481,7 +481,7 @@ export default function BuyInputs({ onSwitchToRent }: BuyInputsProps) {
                 <span className="text-xs text-dark-500">¥</span>
                 <input
                   type="text"
-                  value={formatDisplayValue("hoaFeeAnnual", ["propertyPrice", "hoaFeeAnnual"])}
+                  value={formatDisplayValue("hoaFeeAnnual", ["propertyPrice", "hoaFeeAnnual"], i18n.language)}
                   onChange={(e) => {
                     const rawValue = e.target.value.replace(/,/g, "");
                     if (rawValue === "" || (!isNaN(Number(rawValue)) && Number(rawValue) >= 0)) {
@@ -490,7 +490,7 @@ export default function BuyInputs({ onSwitchToRent }: BuyInputsProps) {
                   }}
                   onBlur={() => handleNumberInputBlur("hoaFeeAnnual", (val) => parseFormattedNumber(val))}
                   className="w-20 p-1 text-xs text-center border border-gray-200 rounded-lg focus:outline-none bg-white"
-                  placeholder="3,600"
+                  placeholder={i18n.language.startsWith("zh") ? "3600" : "3,600"}
                 />
               </div>
             </div>

@@ -307,8 +307,8 @@ export const tooltipStyles = {
 // =============================================================================
 
 export const formatters = {
-  currency: (value: number): string => {
-    return formatRmbExactCurrency(value);
+  currency: (value: number, language: string = "zh"): string => {
+    return formatRmbExactCurrency(value, language);
   },
 
   compactCurrency: (value: number, language: string = "zh"): string => {

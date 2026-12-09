@@ -8,18 +8,28 @@ export type InputValidationConfig<T> = {
   };
 };
 
-export const formatNumberWithCommas = (value: number): string => {
-  return new Intl.NumberFormat("zh-CN").format(value);
+export const formatNumberWithCommas = (value: number, language: string = "zh"): string => {
+  if (!Number.isFinite(value)) return String(value);
+
+  if (language.startsWith("zh")) {
+    const sign = value < 0 ? "-" : "";
+    const absStr = String(Math.abs(value));
+    const [intPart, decPart] = absStr.split(".");
+    const grouped = intPart.replace(/\B(?=(\d{4})+(?!\d))/g, ",");
+    return decPart !== undefined ? `${sign}${grouped}.${decPart}` : `${sign}${grouped}`;
+  }
+
+  return new Intl.NumberFormat("en-US").format(value);
 };
 
 export const parseFormattedNumber = (value: string): number => {
   return Number(value.replace(/,/g, ""));
 };
 
-export const formatExactCurrency = (value: number): string => {
+export const formatExactCurrency = (value: number, language: string = "zh"): string => {
   const sign = value < 0 ? "-" : "";
-  const abs = Math.abs(value);
-  return `${sign}¥${Math.round(abs).toLocaleString("zh-CN")}`;
+  const abs = Math.round(Math.abs(value));
+  return `${sign}¥${formatNumberWithCommas(abs, language)}`;
 };
 
 export const formatCurrency = (value: number, language: string = "zh"): string => {
@@ -39,7 +49,7 @@ export const formatCurrency = (value: number, language: string = "zh"): string =
           : wanValue.toFixed(1).replace(/\.0$/, "");
       return `${sign}¥${wan}万`;
     }
-    return `${sign}¥${Math.round(abs).toLocaleString("zh-CN")}`;
+    return `${sign}¥${formatNumberWithCommas(Math.round(abs), language)}`;
   }
 
   if (abs >= 1e9) {
@@ -51,7 +61,7 @@ export const formatCurrency = (value: number, language: string = "zh"): string =
   if (abs >= 1e4) {
     return `${sign}¥${Math.round(abs / 1e3)}K`;
   }
-  return `${sign}¥${Math.round(abs).toLocaleString("en-US")}`;
+  return `${sign}¥${formatNumberWithCommas(Math.round(abs), language)}`;
 };
 
 export const formatSliderCurrency = (value: number, language: string = "zh"): string => {
@@ -65,7 +75,7 @@ export const formatSliderCurrency = (value: number, language: string = "zh"): st
     if (abs >= 1e4) {
       return `${sign}¥${Math.round(abs / 1e4)}万`;
     }
-    return `${sign}¥${Math.round(abs).toLocaleString("zh-CN")}`;
+    return `${sign}¥${formatNumberWithCommas(Math.round(abs), language)}`;
   }
 
   if (abs >= 1e6) {
@@ -81,8 +91,8 @@ export const formatPercentage = (value: number): string => {
   return `${value}%`;
 };
 
-export const formatNumber = (value: number): string => {
-  return new Intl.NumberFormat("zh-CN").format(value);
+export const formatNumber = (value: number, language: string = "zh"): string => {
+  return formatNumberWithCommas(value, language);
 };
 
 export function useInputHandlers<T extends Record<string, unknown>>(
@@ -171,14 +181,15 @@ export function useInputHandlers<T extends Record<string, unknown>>(
 
   const formatDisplayValue = <K extends keyof T>(
     field: K,
-    fieldsToFormat: (keyof T)[] = []
+    fieldsToFormat: (keyof T)[] = [],
+    language: string = "zh"
   ): string | number => {
     const value = getDisplayValue(field);
     if (typeof value === "string") {
       return value;
     }
     if (fieldsToFormat.includes(field) && typeof value === "number") {
-      return formatNumberWithCommas(value);
+      return formatNumberWithCommas(value, language);
     }
     return value;
   };
