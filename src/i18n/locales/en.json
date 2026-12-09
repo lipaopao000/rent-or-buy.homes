@@ -36,6 +36,7 @@
     },
     "opportunityCost": {
       "label": "Include Opportunity Cost",
+      "helpLabel": "Toggle opportunity cost explanation",
       "tooltip": "ON (default): assumes whichever option spends less each year invests the savings so total cash spent is equal. OFF: removes virtual investment portfolios and directly compares (Home Equity − Cumulative Buy Outflow) vs (−Cumulative Rent Paid)."
     },
     "explanation": {
@@ -151,6 +152,48 @@
       "keyTakeaway": {
         "title": "Key Takeaway",
         "description": "The Net Worth Projection compares wealth outcomes under identical total cash inflows, letting you test sensitivity to home appreciation, LPR/provident rates, and investment returns."
+      },
+      "direct": {
+        "title": "How Is This Calculated? (Direct Mode)",
+        "intro": "Opportunity cost investing is currently OFF. This mode removes all virtual investment portfolios and compares real cumulative cash spending directly against ending home equity.",
+        "corePrinciple": {
+          "title": "Core Principle",
+          "description": "Neither path invests surplus cash. Buying net gain/loss equals ending home equity (or net sale proceeds in cash-out mode) minus cumulative buying cash outflow; renting net gain/loss equals negative cumulative rent paid."
+        },
+        "howItWorks": {
+          "title": "How It Works",
+          "step1": {
+            "title": "Accumulate Actual Cash Outflows",
+            "description": "We sum all out-of-pocket cash spent over time:",
+            "buyItems": "Buy: Down payment, deed tax & buyer fees, mortgage payments (principal + interest), maintenance & property management fees (net of any tax deduction)",
+            "rentItems": "Rent: Cumulative rent paid across all years"
+          },
+          "step2": {
+            "title": "Compute Ending Home Equity or Sale Proceeds",
+            "description": "In paper mode, equity is property value minus remaining loan balance. In Cash Out mode, selling brokerage fees and applicable property sale taxes are also deducted."
+          },
+          "step3": {
+            "title": "Compare Net Gain / Loss Directly",
+            "description": "Buy Net Gain/Loss = Home Equity (or Net Sale Proceeds) − Cumulative Buy Outflow; Rent Net Gain/Loss = −Cumulative Rent Paid."
+          }
+        },
+        "example": {
+          "title": "Example (¥1.5M All-Cash Home vs Rent, 30 Years)",
+          "year1": {
+            "label": "Buy Path:",
+            "buy": "Ending home value ¥1.5M with ¥0 remaining loan",
+            "rent": "Suppose total cash spent (purchase + taxes + upkeep) is ¥1.65M",
+            "result": "→ Buy Net Gain/Loss = ¥1.5M − ¥1.65M = -¥150K"
+          },
+          "laterYears": {
+            "label": "Rent Path:",
+            "description": "Suppose 30-year cumulative rent is ¥1.4M with zero virtual investment return. Rent Net Gain/Loss = -¥1.4M, so buying outperforms by ¥1.25M."
+          }
+        },
+        "keyTakeaway": {
+          "title": "Key Takeaway",
+          "description": "Direct mode measures pure out-of-pocket housing cost when surplus cash is not invested. Re-enable \"Include Opportunity Cost\" at any time to evaluate alternative investment returns."
+        }
       }
     }
   },
@@ -237,6 +280,7 @@
       "directTitle": "Net Gain/Loss Projection",
       "description": "Compare long-term financial outcomes over time",
       "directDescription": "Direct comparison without virtual investment returns: (Home Equity − Cumulative Buy Outflow) vs (−Cumulative Rent Paid)",
+      "directCashOutDescription": "Direct comparison without virtual investment returns: (Net Sale Proceeds after fees & taxes − Cumulative Buy Outflow) vs (−Cumulative Rent Paid)",
       "cashOut": "Cash Out",
       "years": "Years",
       "netWorthLabel": "Net Worth (¥)",

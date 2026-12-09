@@ -178,6 +178,10 @@ export default function DebugPanel() {
                   <span className="font-medium">{state.appSettings.showCashOut ? 'Yes' : 'No'}</span>
                 </div>
                 <div className="flex justify-between">
+                  <span>Include Opportunity Cost:</span>
+                  <span className="font-medium">{state.appSettings.includeOpportunityCost ? 'Yes' : 'No'}</span>
+                </div>
+                <div className="flex justify-between">
                   <span>Show Yearly Mode:</span>
                   <span className="font-medium">{state.appSettings.showYearlyMode ? 'Yes' : 'No'}</span>
                 </div>
@@ -221,26 +225,41 @@ export default function DebugPanel() {
                     <span>Home Equity:</span>
                     <span className="font-medium">{formatCurrency(selectedYearData.buy.propertyValue - selectedYearData.buy.remainingMortgageBalance)}</span>
                   </div>
-                  <div className="flex justify-between">
-                    <span>Additional Investment Portfolio:</span>
-                    <span className="font-medium">{formatCurrency(selectedYearData.buy.additionalInvestmentPortfolio)}</span>
-                  </div>
-                  {selectedYearData.buy.additionalInvestmentPortfolio > 0 && (
+                  {state.appSettings.includeOpportunityCost ? (
                     <>
-                      <div className="flex justify-between pl-2 text-xs">
-                        <span>• Cost Basis:</span>
-                        <span className="font-medium">{formatCurrency(selectedYearData.buy.additionalInvestmentCostBasis)}</span>
+                      <div className="flex justify-between">
+                        <span>Additional Investment Portfolio:</span>
+                        <span className="font-medium">{formatCurrency(selectedYearData.buy.additionalInvestmentPortfolio)}</span>
                       </div>
-                      <div className="flex justify-between pl-2 text-xs">
-                        <span>• Gains:</span>
-                        <span className="font-medium">{formatCurrency(selectedYearData.buy.additionalInvestmentGains)}</span>
+                      {selectedYearData.buy.additionalInvestmentPortfolio > 0 && (
+                        <>
+                          <div className="flex justify-between pl-2 text-xs">
+                            <span>• Cost Basis:</span>
+                            <span className="font-medium">{formatCurrency(selectedYearData.buy.additionalInvestmentCostBasis)}</span>
+                          </div>
+                          <div className="flex justify-between pl-2 text-xs">
+                            <span>• Gains:</span>
+                            <span className="font-medium">{formatCurrency(selectedYearData.buy.additionalInvestmentGains)}</span>
+                          </div>
+                        </>
+                      )}
+                      <div className="flex justify-between border-t pt-1 mt-1">
+                        <span className="font-semibold">Total Net Worth:</span>
+                        <span className="font-bold">{formatCurrency(selectedYearData.buy.netAssetValueNotCashOut)}</span>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="flex justify-between">
+                        <span>Cumulative Cash Outflow:</span>
+                        <span className="font-medium">-{formatCurrency(selectedYearData.buy.cumulativeCashOutflow)}</span>
+                      </div>
+                      <div className="flex justify-between border-t pt-1 mt-1">
+                        <span className="font-semibold">Net Gain / Loss (Paper):</span>
+                        <span className="font-bold">{formatCurrency(selectedYearData.buy.netAssetValueNotCashOut)}</span>
                       </div>
                     </>
                   )}
-                  <div className="flex justify-between border-t pt-1 mt-1">
-                    <span className="font-semibold">Total Net Worth:</span>
-                    <span className="font-bold">{formatCurrency(selectedYearData.buy.netAssetValueNotCashOut)}</span>
-                  </div>
                   
                   <div className="font-semibold text-primary-700 mb-2 mt-3">Annual Costs</div>
                   <div className="flex justify-between">
@@ -293,7 +312,7 @@ export default function DebugPanel() {
                     <span>Tax on Property Gain:</span>
                     <span className="font-medium">-{formatCurrency(selectedYearData.buy.taxOnPropertyGain)}</span>
                   </div>
-                  {selectedYearData.buy.additionalInvestmentPortfolio > 0 && (
+                  {state.appSettings.includeOpportunityCost && selectedYearData.buy.additionalInvestmentPortfolio > 0 && (
                     <>
                       <div className="flex justify-between">
                         <span>Investment Portfolio:</span>
@@ -305,8 +324,16 @@ export default function DebugPanel() {
                       </div>
                     </>
                   )}
+                  {!state.appSettings.includeOpportunityCost && (
+                    <div className="flex justify-between">
+                      <span>Cumulative Cash Outflow:</span>
+                      <span className="font-medium">-{formatCurrency(selectedYearData.buy.cumulativeCashOutflow)}</span>
+                    </div>
+                  )}
                   <div className="flex justify-between border-t pt-1 mt-1">
-                    <span className="font-semibold">Net Proceeds:</span>
+                    <span className="font-semibold">
+                      {state.appSettings.includeOpportunityCost ? 'Net Proceeds:' : 'Net Gain / Loss (Cash Out):'}
+                    </span>
                     <span className="font-bold">{formatCurrency(selectedYearData.buy.netAssetValueCashOut)}</span>
                   </div>
                 </div>
@@ -328,50 +355,70 @@ export default function DebugPanel() {
                     <span className="font-semibold">Annual Rent Cost:</span>
                     <span className="font-bold">{formatCurrency(selectedYearData.rent.annualRentCost)}</span>
                   </div>
-                  
-                  <div className="font-semibold text-secondary-700 mb-2 mt-3">Investment Portfolio</div>
-                  <div className="flex justify-between">
-                    <span>Cash Flow Difference:</span>
-                    <span className="font-medium">{formatCurrency(selectedYearData.buy.adjustedCashOutflow - selectedYearData.rent.cashOutflow)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Additional Investment This Year:</span>
-                    <span className="font-medium">{formatCurrency(selectedYearData.rent.additionalInvestmentThisYear)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Portfolio Before Growth:</span>
-                    <span className="font-medium">{formatCurrency(selectedYearData.rent.portfolioValueBeforeGrowth)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Investment Return ({results.preliminary.investmentReturnRate}%):</span>
-                    <span className="font-medium">{formatCurrency(selectedYearData.rent.investmentReturnThisYear)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Total Cash Invested:</span>
-                    <span className="font-medium">{formatCurrency(selectedYearData.rent.totalCashInvestedSoFar)}</span>
-                  </div>
-                  <div className="flex justify-between border-t pt-1 mt-1">
-                    <span className="font-semibold">Total Net Worth:</span>
-                    <span className="font-bold">{formatCurrency(selectedYearData.rent.portfolioValueEndOfYear)}</span>
-                  </div>
-                  
-                  <div className="font-semibold text-secondary-700 mb-2 mt-3">If Liquidated Today</div>
-                  <div className="flex justify-between">
-                    <span>Portfolio Value:</span>
-                    <span className="font-medium">{formatCurrency(selectedYearData.rent.portfolioValueEndOfYear)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Capital Gains:</span>
-                    <span className="font-medium">{formatCurrency(selectedYearData.rent.capitalGainOnInvestment)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Tax on Gains ({state.rentInputs.longTermCapitalGainsTaxRateInvestment}%):</span>
-                    <span className="font-medium">-{formatCurrency(selectedYearData.rent.taxOnInvestmentGain)}</span>
-                  </div>
-                  <div className="flex justify-between border-t pt-1 mt-1">
-                    <span className="font-semibold">Net Proceeds:</span>
-                    <span className="font-bold">{formatCurrency(selectedYearData.rent.netAssetValueCashOut)}</span>
-                  </div>
+
+                  {state.appSettings.includeOpportunityCost ? (
+                    <>
+                      <div className="font-semibold text-secondary-700 mb-2 mt-3">Investment Portfolio</div>
+                      <div className="flex justify-between">
+                        <span>Cash Flow Difference:</span>
+                        <span className="font-medium">{formatCurrency(selectedYearData.buy.adjustedCashOutflow - selectedYearData.rent.cashOutflow)}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Additional Investment This Year:</span>
+                        <span className="font-medium">{formatCurrency(selectedYearData.rent.additionalInvestmentThisYear)}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Portfolio Before Growth:</span>
+                        <span className="font-medium">{formatCurrency(selectedYearData.rent.portfolioValueBeforeGrowth)}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Investment Return ({results.preliminary.investmentReturnRate}%):</span>
+                        <span className="font-medium">{formatCurrency(selectedYearData.rent.investmentReturnThisYear)}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Total Cash Invested:</span>
+                        <span className="font-medium">{formatCurrency(selectedYearData.rent.totalCashInvestedSoFar)}</span>
+                      </div>
+                      <div className="flex justify-between border-t pt-1 mt-1">
+                        <span className="font-semibold">Total Net Worth:</span>
+                        <span className="font-bold">{formatCurrency(selectedYearData.rent.portfolioValueEndOfYear)}</span>
+                      </div>
+
+                      <div className="font-semibold text-secondary-700 mb-2 mt-3">If Liquidated Today</div>
+                      <div className="flex justify-between">
+                        <span>Portfolio Value:</span>
+                        <span className="font-medium">{formatCurrency(selectedYearData.rent.portfolioValueEndOfYear)}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Capital Gains:</span>
+                        <span className="font-medium">{formatCurrency(selectedYearData.rent.capitalGainOnInvestment)}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Tax on Gains ({state.rentInputs.longTermCapitalGainsTaxRateInvestment}%):</span>
+                        <span className="font-medium">-{formatCurrency(selectedYearData.rent.taxOnInvestmentGain)}</span>
+                      </div>
+                      <div className="flex justify-between border-t pt-1 mt-1">
+                        <span className="font-semibold">Net Proceeds:</span>
+                        <span className="font-bold">{formatCurrency(selectedYearData.rent.netAssetValueCashOut)}</span>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="font-semibold text-secondary-700 mb-2 mt-3">Direct Cash-Flow Summary</div>
+                      <div className="flex justify-between">
+                        <span>Cumulative Rent Paid:</span>
+                        <span className="font-medium">{formatCurrency(selectedYearData.rent.cumulativeCashOutflow)}</span>
+                      </div>
+                      <div className="flex justify-between border-t pt-1 mt-1">
+                        <span className="font-semibold">Net Gain / Loss (Paper):</span>
+                        <span className="font-bold">{formatCurrency(selectedYearData.rent.netAssetValueNotCashOut)}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="font-semibold">Net Gain / Loss (Cash Out):</span>
+                        <span className="font-bold">{formatCurrency(selectedYearData.rent.netAssetValueCashOut)}</span>
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
             </div>

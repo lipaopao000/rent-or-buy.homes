@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApp } from "../../contexts";
 import { PROJECTION_HORIZONS } from "../../lib/constants";
@@ -5,6 +6,7 @@ import { PROJECTION_HORIZONS } from "../../lib/constants";
 export default function TimeHorizonSelector() {
   const { t } = useTranslation();
   const { state, dispatch } = useApp();
+  const [showOpportunityHelp, setShowOpportunityHelp] = useState(false);
   const currentYears = state.appSettings.projectionYears;
   const includeOpportunityCost = state.appSettings.includeOpportunityCost;
 
@@ -46,34 +48,42 @@ export default function TimeHorizonSelector() {
               type="checkbox"
               checked={includeOpportunityCost}
               onChange={() => dispatch({ type: "TOGGLE_OPPORTUNITY_COST" })}
-              className="sr-only"
+              className="sr-only peer"
               aria-label={t("hero.opportunityCost.label")}
             />
-            <div className="relative">
+            <div
+              className={`relative w-9 h-5 rounded-full transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-secondary-500 peer-focus-visible:ring-offset-2 ${
+                includeOpportunityCost ? "bg-secondary-500" : "bg-gray-300"
+              }`}
+            >
               <div
-                className={`w-9 h-5 rounded-full transition-colors ${
-                  includeOpportunityCost ? "bg-secondary-500" : "bg-gray-300"
+                className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full transition-transform ${
+                  includeOpportunityCost ? "translate-x-4" : "translate-x-0"
                 }`}
-              >
-                <div
-                  className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full transition-transform ${
-                    includeOpportunityCost ? "translate-x-4" : "translate-x-0"
-                  }`}
-                />
-              </div>
+              />
             </div>
             <span className="ml-2 text-xs sm:text-sm font-medium text-dark-600">
               {t("hero.opportunityCost.label")}
             </span>
           </label>
-          <div className="relative group">
-            <i className="fas fa-info-circle text-dark-400 text-xs cursor-help" aria-hidden="true"></i>
-            <div className="absolute bottom-full mb-2 right-0 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 w-64 p-2.5 bg-dark-800 text-white text-xs rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none z-20 leading-relaxed shadow-lg">
-              {t("hero.opportunityCost.tooltip")}
-            </div>
-          </div>
+          <button
+            type="button"
+            onClick={() => setShowOpportunityHelp((prev) => !prev)}
+            aria-expanded={showOpportunityHelp}
+            aria-label={t("hero.opportunityCost.helpLabel")}
+            title={t("hero.opportunityCost.tooltip")}
+            className="text-dark-400 hover:text-dark-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary-500 rounded-full p-0.5 transition-colors"
+          >
+            <i className="fas fa-info-circle text-xs" aria-hidden="true"></i>
+          </button>
         </div>
       </div>
+
+      {showOpportunityHelp && (
+        <div className="mt-2.5 rounded-lg bg-dark-50 border border-dark-200/70 px-3 py-2 text-xs text-dark-600 leading-relaxed">
+          {t("hero.opportunityCost.tooltip")}
+        </div>
+      )}
     </div>
   );
 }

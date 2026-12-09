@@ -11,7 +11,7 @@ import {
   serializeState,
   updateURLWithState,
 } from "../src/lib/urlSync";
-import type { AppState } from "../src/contexts/AppContext";
+import { appReducer, initialState, type AppState } from "../src/contexts/AppContext";
 
 interface MockLocation {
   href: string;
@@ -179,6 +179,30 @@ test("invalid includeOpportunityCost values are stripped during URL deserializat
   (state.appSettings as unknown as { includeOpportunityCost: string }).includeOpportunityCost = "false";
   setWindowURL(`https://rent-or-buy.homes/?s=${serializeState(state)}`);
   assert.equal(getStateFromURL()?.appSettings?.includeOpportunityCost, undefined);
+});
+
+test("LOAD_STATE_FROM_URL restores includeOpportunityCost=true when older URL omits flag", () => {
+  const stateWithToggleOff = appReducer(initialState, { type: "TOGGLE_OPPORTUNITY_COST" });
+  assert.equal(stateWithToggleOff.appSettings.includeOpportunityCost, false);
+
+  const olderLinkPayload = LZString.compressToEncodedURIComponent(
+    JSON.stringify({
+      buyInputs: { propertyPrice: 2000000 },
+      appSettings: { projectionYears: 20, showCashOut: false, currentLanguage: "zh" },
+    })
+  );
+  const parsedOlder = deserializeState(olderLinkPayload)!;
+  const restoredFromOlder = appReducer(stateWithToggleOff, {
+    type: "LOAD_STATE_FROM_URL",
+    state: parsedOlder,
+  });
+  assert.equal(restoredFromOlder.appSettings.includeOpportunityCost, true);
+
+  const explicitOff = appReducer(initialState, {
+    type: "LOAD_STATE_FROM_URL",
+    state: { appSettings: { includeOpportunityCost: false } },
+  });
+  assert.equal(explicitOff.appSettings.includeOpportunityCost, false);
 });
 
 test("invalid projectionYears values are stripped during URL deserialization", () => {

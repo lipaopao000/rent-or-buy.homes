@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useEffect } from 'react';
+import { useApp } from '../../contexts';
 
 interface CalculationMethodologyModalProps {
   isOpen: boolean;
@@ -8,6 +9,9 @@ interface CalculationMethodologyModalProps {
 
 export default function CalculationMethodologyModal({ isOpen, onClose }: CalculationMethodologyModalProps) {
   const { t } = useTranslation();
+  const { state } = useApp();
+  const includeOpportunityCost = state.appSettings.includeOpportunityCost;
+  const modePrefix = includeOpportunityCost ? 'hero.methodology' : 'hero.methodology.direct';
 
   useEffect(() => {
     if (!isOpen) return;
@@ -37,7 +41,7 @@ export default function CalculationMethodologyModal({ isOpen, onClose }: Calcula
         {/* Header */}
         <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
           <h2 id="methodology-modal-title" className="text-2xl font-bold text-gray-900">
-            {t('hero.methodology.title')}
+            {t(`${modePrefix}.title`)}
           </h2>
           <button
             onClick={onClose}
@@ -55,24 +59,24 @@ export default function CalculationMethodologyModal({ isOpen, onClose }: Calcula
           {/* Introduction */}
           <div>
             <p className="text-lg leading-relaxed">
-              {t('hero.methodology.intro')}
+              {t(`${modePrefix}.intro`)}
             </p>
           </div>
 
           {/* Core Principle */}
           <div className="bg-primary-50 ring-1 ring-inset ring-primary-100 p-4 rounded-lg">
             <h3 className="font-semibold text-lg mb-2 text-gray-900">
-              {t('hero.methodology.corePrinciple.title')}
+              {t(`${modePrefix}.corePrinciple.title`)}
             </h3>
             <p className="leading-relaxed">
-              {t('hero.methodology.corePrinciple.description')}
+              {t(`${modePrefix}.corePrinciple.description`)}
             </p>
           </div>
 
           {/* How It Works */}
           <div>
             <h3 className="font-semibold text-xl mb-4 text-gray-900">
-              {t('hero.methodology.howItWorks.title')}
+              {t(`${modePrefix}.howItWorks.title`)}
             </h3>
             <div className="space-y-4">
               {/* Step 1 */}
@@ -82,14 +86,14 @@ export default function CalculationMethodologyModal({ isOpen, onClose }: Calcula
                 </div>
                 <div>
                   <h4 className="font-semibold text-gray-900 mb-1">
-                    {t('hero.methodology.howItWorks.step1.title')}
+                    {t(`${modePrefix}.howItWorks.step1.title`)}
                   </h4>
                   <p className="text-sm leading-relaxed">
-                    {t('hero.methodology.howItWorks.step1.description')}
+                    {t(`${modePrefix}.howItWorks.step1.description`)}
                   </p>
                   <ul className="mt-2 text-sm space-y-1 ml-4 list-disc">
-                    <li>{t('hero.methodology.howItWorks.step1.buyItems')}</li>
-                    <li>{t('hero.methodology.howItWorks.step1.rentItems')}</li>
+                    <li>{t(`${modePrefix}.howItWorks.step1.buyItems`)}</li>
+                    <li>{t(`${modePrefix}.howItWorks.step1.rentItems`)}</li>
                   </ul>
                 </div>
               </div>
@@ -101,10 +105,10 @@ export default function CalculationMethodologyModal({ isOpen, onClose }: Calcula
                 </div>
                 <div>
                   <h4 className="font-semibold text-gray-900 mb-1">
-                    {t('hero.methodology.howItWorks.step2.title')}
+                    {t(`${modePrefix}.howItWorks.step2.title`)}
                   </h4>
                   <p className="text-sm leading-relaxed">
-                    {t('hero.methodology.howItWorks.step2.description')}
+                    {t(`${modePrefix}.howItWorks.step2.description`)}
                   </p>
                 </div>
               </div>
@@ -116,10 +120,10 @@ export default function CalculationMethodologyModal({ isOpen, onClose }: Calcula
                 </div>
                 <div>
                   <h4 className="font-semibold text-gray-900 mb-1">
-                    {t('hero.methodology.howItWorks.step3.title')}
+                    {t(`${modePrefix}.howItWorks.step3.title`)}
                   </h4>
                   <p className="text-sm leading-relaxed">
-                    {t('hero.methodology.howItWorks.step3.description')}
+                    {t(`${modePrefix}.howItWorks.step3.description`)}
                   </p>
                 </div>
               </div>
@@ -129,21 +133,21 @@ export default function CalculationMethodologyModal({ isOpen, onClose }: Calcula
           {/* Example */}
           <div className="bg-gray-50 p-4 rounded-lg">
             <h3 className="font-semibold text-lg mb-3 text-gray-900">
-              {t('hero.methodology.example.title')}
+              {t(`${modePrefix}.example.title`)}
             </h3>
             <div className="space-y-2 text-sm">
               <div>
-                <span className="font-semibold">{t('hero.methodology.example.year1.label')}</span>
+                <span className="font-semibold">{t(`${modePrefix}.example.year1.label`)}</span>
                 <ul className="ml-4 mt-1 space-y-1 list-disc">
-                  <li>{t('hero.methodology.example.year1.buy')}</li>
-                  <li>{t('hero.methodology.example.year1.rent')}</li>
-                  <li className="font-semibold text-primary-700">{t('hero.methodology.example.year1.result')}</li>
+                  <li>{t(`${modePrefix}.example.year1.buy`)}</li>
+                  <li>{t(`${modePrefix}.example.year1.rent`)}</li>
+                  <li className="font-semibold text-primary-700">{t(`${modePrefix}.example.year1.result`)}</li>
                 </ul>
               </div>
               <div>
-                <span className="font-semibold">{t('hero.methodology.example.laterYears.label')}</span>
+                <span className="font-semibold">{t(`${modePrefix}.example.laterYears.label`)}</span>
                 <p className="ml-4 mt-1">
-                  {t('hero.methodology.example.laterYears.description')}
+                  {t(`${modePrefix}.example.laterYears.description`)}
                 </p>
               </div>
             </div>
@@ -196,10 +200,10 @@ export default function CalculationMethodologyModal({ isOpen, onClose }: Calcula
           {/* Key Takeaway */}
           <div className="bg-secondary-50 ring-1 ring-inset ring-secondary-100 p-4 rounded-lg">
             <h3 className="font-semibold text-lg mb-2 text-gray-900">
-              {t('hero.methodology.keyTakeaway.title')}
+              {t(`${modePrefix}.keyTakeaway.title`)}
             </h3>
             <p className="leading-relaxed">
-              {t('hero.methodology.keyTakeaway.description')}
+              {t(`${modePrefix}.keyTakeaway.description`)}
             </p>
           </div>
         </div>

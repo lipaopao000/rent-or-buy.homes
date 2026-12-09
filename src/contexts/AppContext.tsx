@@ -146,7 +146,7 @@ const defaultAppSettings: AppSettings = {
   includeOpportunityCost: true,
 };
 
-const initialState: AppState = {
+export const initialState: AppState = {
   buyInputs: defaultBuyInputs,
   rentInputs: defaultRentInputs,
   appSettings: defaultAppSettings,
@@ -164,7 +164,7 @@ export const getInvestmentReturnRate = (inputs: RentInputs): number => {
 };
 
 // Reducer function
-function appReducer(state: AppState, action: AppAction): AppState {
+export function appReducer(state: AppState, action: AppAction): AppState {
   switch (action.type) {
     case "UPDATE_BUY_INPUT": {
       const newBuyInputs = {
@@ -298,6 +298,10 @@ function appReducer(state: AppState, action: AppAction): AppState {
           action.state.appSettings && "selectedCityId" in action.state.appSettings
             ? (action.state.appSettings.selectedCityId ?? null)
             : null,
+        includeOpportunityCost:
+          typeof action.state.appSettings?.includeOpportunityCost === "boolean"
+            ? action.state.appSettings.includeOpportunityCost
+            : true,
       };
 
       return {

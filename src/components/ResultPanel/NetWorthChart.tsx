@@ -330,7 +330,11 @@ export default function NetWorthChart({ className = "" }: NetWorthChartProps) {
             {t(includeOpportunityCost ? "charts.netWorth.title" : "charts.netWorth.directTitle")}
           </h3>
           <p className="text-sm text-dark-500">
-            {t(includeOpportunityCost ? "charts.netWorth.description" : "charts.netWorth.directDescription")}
+            {includeOpportunityCost
+              ? t("charts.netWorth.description")
+              : showCashOut
+              ? t("charts.netWorth.directCashOutDescription")
+              : t("charts.netWorth.directDescription")}
           </p>
         </div>
 

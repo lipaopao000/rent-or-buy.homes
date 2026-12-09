@@ -25,6 +25,7 @@ export default function NetWorthExplanation() {
   const cumulativeBuySpent = targetResult?.buy.cumulativeCashOutflow ?? 0;
   const cumulativeRentSpent = targetResult?.rent.cumulativeCashOutflow ?? 0;
   const isZh = i18n.language.startsWith("zh");
+  const showCashOut = appSettings.showCashOut;
 
   const fmt = (amount: number) => formatCurrency(amount, i18n.language);
 
@@ -40,7 +41,7 @@ export default function NetWorthExplanation() {
               <span className="font-semibold text-primary-700 tabular-nums">{fmt(futureHomeValue)}</span>
               ，期间累计现金支出{" "}
               <span className="font-semibold text-dark-900 tabular-nums">{fmt(cumulativeBuySpent)}</span>
-              ，扣除支出与剩余贷款后的净损益为
+              ，{showCashOut ? "扣除支出、剩余贷款及卖房费用与税费后的净损益为" : "扣除支出与剩余贷款后的净损益为"}
               <span className="font-semibold text-primary-700 tabular-nums">{fmt(buyNetWorth)}</span>。
             </>
           ) : (
@@ -49,8 +50,11 @@ export default function NetWorthExplanation() {
               home today and it reaches{" "}
               <span className="font-semibold text-primary-700 tabular-nums">{fmt(futureHomeValue)}</span> in{" "}
               {appSettings.projectionYears} years after spending{" "}
-              <span className="font-semibold text-dark-900 tabular-nums">{fmt(cumulativeBuySpent)}</span>, your net gain/loss
-              is <span className="font-semibold text-primary-700 tabular-nums">{fmt(buyNetWorth)}</span>.
+              <span className="font-semibold text-dark-900 tabular-nums">{fmt(cumulativeBuySpent)}</span>, your net gain/loss{" "}
+              {showCashOut
+                ? "after remaining loan, selling fees, and sale taxes is "
+                : "after remaining loan is "}
+              <span className="font-semibold text-primary-700 tabular-nums">{fmt(buyNetWorth)}</span>.
             </>
           )}
         </p>
