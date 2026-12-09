@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import type { ApexOptions } from "apexcharts";
 import type { Props as ReactApexChartProps } from "react-apexcharts";
 import { useCalculations } from "../../hooks/useCalculations";
+import { useApp } from "../../contexts";
 import { theme } from "../../lib/design-system";
 import { formatCurrency as formatRmbCompact } from "../../lib/inputUtils";
 
@@ -20,7 +21,9 @@ interface CashOutflowChartProps {
 
 export default function CashOutflowChart({ className = "" }: CashOutflowChartProps) {
   const { t, i18n } = useTranslation();
+  const { state } = useApp();
   const { results } = useCalculations();
+  const includeOpportunityCost = state.appSettings.includeOpportunityCost;
   const [viewMode, setViewMode] = useState<"annual" | "cumulative">("annual");
 
   // Prepare chart data
@@ -92,7 +95,9 @@ export default function CashOutflowChart({ className = "" }: CashOutflowChartPro
       fontFamily: theme.typography.fontFamily.sans,
       stacked: true,
     },
-    colors: theme.chartStyles.colors.cashFlow,
+    colors: includeOpportunityCost
+      ? theme.chartStyles.colors.cashFlow
+      : [theme.colors.buy.primary, theme.colors.rent.primary],
     plotOptions: {
       bar: {
         horizontal: false,
@@ -200,9 +205,9 @@ export default function CashOutflowChart({ className = "" }: CashOutflowChartPro
         const year = years[dataPointIndex];
 
         const buyOnlyValue = series[0][dataPointIndex];
-        const buyInvestmentValue = series[1][dataPointIndex];
-        const rentOnlyValue = series[2][dataPointIndex];
-        const rentInvestmentValue = series[3][dataPointIndex];
+        const buyInvestmentValue = includeOpportunityCost ? series[1][dataPointIndex] : 0;
+        const rentOnlyValue = includeOpportunityCost ? series[2][dataPointIndex] : series[1][dataPointIndex];
+        const rentInvestmentValue = includeOpportunityCost ? series[3][dataPointIndex] : 0;
 
         const totalBuyValue = buyOnlyValue + buyInvestmentValue;
         const totalRentValue = rentOnlyValue + rentInvestmentValue;
@@ -350,9 +355,9 @@ export default function CashOutflowChart({ className = "" }: CashOutflowChartPro
     ],
   };
 
-  // Different series structure for annual vs cumulative
-  const series =
-    viewMode === "annual"
+  // Different series structure for annual vs cumulative and opportunity cost mode
+  const series = includeOpportunityCost
+    ? viewMode === "annual"
       ? [
           {
             name: t("charts.cashFlow.series.homeCosts"),
@@ -396,7 +401,32 @@ export default function CashOutflowChart({ className = "" }: CashOutflowChartPro
             data: rentCumulativeInvestmentData,
             group: "rent",
           },
-        ];
+        ]
+    : viewMode === "annual"
+    ? [
+        {
+          name: t("charts.cashFlow.series.homeCosts"),
+          data: buyOnlyData,
+          group: "buy",
+        },
+        {
+          name: t("charts.cashFlow.series.rentCosts"),
+          data: rentOnlyData,
+          group: "rent",
+        },
+      ]
+    : [
+        {
+          name: t("charts.cashFlow.series.homeCosts"),
+          data: buyCumulativeOnlyData,
+          group: "buy",
+        },
+        {
+          name: t("charts.cashFlow.series.rentCosts"),
+          data: rentCumulativeOnlyData,
+          group: "rent",
+        },
+      ];
 
   return (
     <div className={`card p-6 ${className}`}>
@@ -439,16 +469,20 @@ export default function CashOutflowChart({ className = "" }: CashOutflowChartPro
         </div>
       </div>
 
-      <div className="h-96" key={viewMode}>
+      <div className="h-96" key={`${viewMode}-${includeOpportunityCost}`}>
         <Chart options={chartOptions} series={series} type="bar" height="100%" />
       </div>
 
       <div className="mt-4 p-4 bg-gray-50 rounded-lg">
         <p className="text-xs text-dark-600">
           <strong>{t("charts.cashFlow.explanationTitle")}</strong>{" "}
-          {viewMode === "annual"
-            ? t("charts.cashFlow.annualExplanation")
-            : t("charts.cashFlow.cumulativeExplanation")}
+          {includeOpportunityCost
+            ? viewMode === "annual"
+              ? t("charts.cashFlow.annualExplanation")
+              : t("charts.cashFlow.cumulativeExplanation")
+            : viewMode === "annual"
+            ? t("charts.cashFlow.directAnnualExplanation")
+            : t("charts.cashFlow.directCumulativeExplanation")}
         </p>
       </div>
     </div>

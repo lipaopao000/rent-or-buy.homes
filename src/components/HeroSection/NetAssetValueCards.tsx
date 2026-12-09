@@ -49,6 +49,7 @@ export default function NetAssetValueCards() {
   const { state } = useApp();
   const { appSettings } = state;
   const calculations = useCalculations();
+  const includeOpportunityCost = appSettings.includeOpportunityCost;
 
   const targetResult = calculations.getResultsForYear(appSettings.projectionYears);
   const comparison = calculations.getNetWorthComparison(appSettings.projectionYears, state.appSettings.showCashOut);
@@ -56,7 +57,9 @@ export default function NetAssetValueCards() {
 
   const fmt = (amount: number) => formatCurrency(amount, i18n.language);
 
-  const caption = `${t("hero.netWorth.netWorthIn")} ${appSettings.projectionYears} ${t("hero.netWorth.years")}`;
+  const caption = `${t(includeOpportunityCost ? "hero.netWorth.netWorthIn" : "hero.netWorth.netGainIn")} ${
+    appSettings.projectionYears
+  } ${t("hero.netWorth.years")}`;
 
   const sidePortfolio = targetResult?.buy.additionalInvestmentPortfolio ?? 0;
   const num = (amount: number, color: string) => (
@@ -80,16 +83,23 @@ export default function NetAssetValueCards() {
           {num(targetResult?.buy.remainingMortgageBalance ?? 0, "text-red-600")}{" "}
           {t("hero.netWorth.buyExplanation.onMortgage")}
         </p>
-        {sidePortfolio > 0 && (
+        {includeOpportunityCost ? (
+          sidePortfolio > 0 && (
+            <p>
+              {t("hero.netWorth.buyExplanation.alsoInvested")}{" "}
+              {num(targetResult?.buy.additionalInvestmentCostBasis ?? 0, "text-primary-700")}{" "}
+              {t("hero.netWorth.buyExplanation.nowWorth")} {num(sidePortfolio, "text-primary-700")}
+            </p>
+          )
+        ) : (
           <p>
-            {t("hero.netWorth.buyExplanation.alsoInvested")}{" "}
-            {num(targetResult?.buy.additionalInvestmentCostBasis ?? 0, "text-primary-700")}{" "}
-            {t("hero.netWorth.buyExplanation.nowWorth")} {num(sidePortfolio, "text-primary-700")}
+            {t("hero.netWorth.buyDirectExplanation.cumulativeSpent")}{" "}
+            {num(targetResult?.buy.cumulativeCashOutflow ?? 0, "text-dark-800")}
           </p>
         )}
       </ScenarioCard>
       <ScenarioCard
-        title={t("hero.netWorth.rentTitle")}
+        title={t(includeOpportunityCost ? "hero.netWorth.rentTitle" : "hero.netWorth.rentOnlyTitle")}
         netWorth={fmt(comparison.rent)}
         caption={caption}
         iconClass="fa-chart-line text-secondary-500"
@@ -97,12 +107,20 @@ export default function NetAssetValueCards() {
         winnerClass="ring-secondary-300"
         aheadLabel={t("hero.netWorth.ahead")}
       >
-        <p>
-          {t("hero.netWorth.rentExplanation.youInvested")}{" "}
-          {num(targetResult?.rent.totalCashInvestedSoFar ?? 0, "text-secondary-700")}{" "}
-          {t("hero.netWorth.rentExplanation.nowWorth")}{" "}
-          {num(targetResult?.rent.portfolioValueEndOfYear ?? 0, "text-secondary-700")}
-        </p>
+        {includeOpportunityCost ? (
+          <p>
+            {t("hero.netWorth.rentExplanation.youInvested")}{" "}
+            {num(targetResult?.rent.totalCashInvestedSoFar ?? 0, "text-secondary-700")}{" "}
+            {t("hero.netWorth.rentExplanation.nowWorth")}{" "}
+            {num(targetResult?.rent.portfolioValueEndOfYear ?? 0, "text-secondary-700")}
+          </p>
+        ) : (
+          <p>
+            {t("hero.netWorth.rentDirectExplanation.cumulativeSpent")}{" "}
+            {num(targetResult?.rent.cumulativeCashOutflow ?? 0, "text-secondary-700")}{" "}
+            <span className="text-dark-400">{t("hero.netWorth.rentDirectExplanation.noInvestment")}</span>
+          </p>
+        )}
       </ScenarioCard>
     </>
   );

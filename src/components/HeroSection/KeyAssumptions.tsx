@@ -84,7 +84,11 @@ export default function KeyAssumptions() {
           <Item
             icon="fa-chart-line text-secondary-500"
             label={t("hero.assumptions.investmentReturns")}
-            value={`${formatPercentage(investmentReturn)}${perYear}`}
+            value={
+              state.appSettings.includeOpportunityCost
+                ? `${formatPercentage(investmentReturn)}${perYear}`
+                : t("hero.assumptions.opportunityCostOff")
+            }
           />
           <Item
             icon="fa-arrow-trend-up text-secondary-500"

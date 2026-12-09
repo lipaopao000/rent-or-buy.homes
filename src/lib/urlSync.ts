@@ -20,7 +20,9 @@ export interface SerializableState {
   isLegacyPayload?: boolean;
   buyInputs?: Partial<BuyInputs>;
   rentInputs?: Partial<RentInputs>;
-  appSettings?: Partial<Pick<AppSettings, "projectionYears" | "showCashOut" | "currentLanguage" | "selectedCityId">>;
+  appSettings?: Partial<
+    Pick<AppSettings, "projectionYears" | "showCashOut" | "currentLanguage" | "selectedCityId" | "includeOpportunityCost">
+  >;
 }
 
 /**
@@ -37,6 +39,7 @@ export function serializeState(state: AppState): string {
       showCashOut: state.appSettings.showCashOut,
       currentLanguage: state.appSettings.currentLanguage,
       selectedCityId: state.appSettings.selectedCityId,
+      includeOpportunityCost: state.appSettings.includeOpportunityCost,
     },
   };
 
@@ -145,6 +148,14 @@ export function deserializeState(value: string): SerializableState | null {
       !isValidProjectionYears(parsed.appSettings.projectionYears)
     ) {
       delete parsed.appSettings.projectionYears;
+    }
+
+    if (
+      parsed.appSettings &&
+      "includeOpportunityCost" in parsed.appSettings &&
+      typeof parsed.appSettings.includeOpportunityCost !== "boolean"
+    ) {
+      delete parsed.appSettings.includeOpportunityCost;
     }
 
     if (isLegacyPayload) {

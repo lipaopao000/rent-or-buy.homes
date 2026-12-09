@@ -33,6 +33,7 @@ export function useURLSync() {
         showCashOut: state.appSettings.showCashOut,
         currentLanguage: state.appSettings.currentLanguage,
         selectedCityId: state.appSettings.selectedCityId,
+        includeOpportunityCost: state.appSettings.includeOpportunityCost,
       },
     });
 

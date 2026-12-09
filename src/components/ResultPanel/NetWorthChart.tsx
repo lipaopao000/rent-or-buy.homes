@@ -23,6 +23,7 @@ export default function NetWorthChart({ className = "" }: NetWorthChartProps) {
   const { state, dispatch } = useApp();
   const { results } = useCalculations();
   const showCashOut = state.appSettings.showCashOut;
+  const includeOpportunityCost = state.appSettings.includeOpportunityCost;
 
   // Prepare chart data
   const years = results.yearlyResults.map((r) => r.year);
@@ -125,7 +126,7 @@ export default function NetWorthChart({ className = "" }: NetWorthChartProps) {
     },
     yaxis: {
       title: {
-        text: t("charts.netWorth.netWorthLabel"),
+        text: t(includeOpportunityCost ? "charts.netWorth.netWorthLabel" : "charts.netWorth.netGainLabel"),
         style: {
           fontSize: "14px",
           fontWeight: 600,
@@ -151,7 +152,11 @@ export default function NetWorthChart({ className = "" }: NetWorthChartProps) {
 
         const sortedData = [
           { name: t("charts.netWorth.buySeriesName"), value: buyValue, color: theme.colors.buy.primary },
-          { name: t("charts.netWorth.rentSeriesName"), value: rentValue, color: theme.colors.rent.primary },
+          {
+            name: t(includeOpportunityCost ? "charts.netWorth.rentSeriesName" : "charts.netWorth.rentOnlySeriesName"),
+            value: rentValue,
+            color: theme.colors.rent.primary,
+          },
         ].sort((a, b) => b.value - a.value);
 
         const createTooltipItem = (color: string, label: string, value: number) => `
@@ -217,7 +222,7 @@ export default function NetWorthChart({ className = "" }: NetWorthChartProps) {
           },
           yaxis: {
             title: {
-              text: t("charts.netWorth.netWorthLabel"),
+              text: t(includeOpportunityCost ? "charts.netWorth.netWorthLabel" : "charts.netWorth.netGainLabel"),
               style: {
                 fontSize: "12px",
                 fontWeight: 600,
@@ -278,7 +283,7 @@ export default function NetWorthChart({ className = "" }: NetWorthChartProps) {
           },
           yaxis: {
             title: {
-              text: t("charts.netWorth.netWorthLabel"),
+              text: t(includeOpportunityCost ? "charts.netWorth.netWorthLabel" : "charts.netWorth.netGainLabel"),
               style: {
                 fontSize: "12px",
                 fontWeight: 600,
@@ -304,17 +309,29 @@ export default function NetWorthChart({ className = "" }: NetWorthChartProps) {
       data: buyData,
     },
     {
-      name: t("charts.netWorth.rentSeriesName"),
+      name: t(includeOpportunityCost ? "charts.netWorth.rentSeriesName" : "charts.netWorth.rentOnlySeriesName"),
       data: rentData,
     },
   ];
+
+  const noteText = includeOpportunityCost
+    ? showCashOut
+      ? t("charts.netWorth.cashOutNote")
+      : t("charts.netWorth.netWorthNote")
+    : showCashOut
+    ? t("charts.netWorth.directCashOutNote")
+    : t("charts.netWorth.directNetWorthNote");
 
   return (
     <div className={`card p-6 ${className}`}>
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6">
         <div>
-          <h3 className="text-xl font-semibold text-dark-800 mb-2">{t("charts.netWorth.title")}</h3>
-          <p className="text-sm text-dark-500">{t("charts.netWorth.description")}</p>
+          <h3 className="text-xl font-semibold text-dark-800 mb-2">
+            {t(includeOpportunityCost ? "charts.netWorth.title" : "charts.netWorth.directTitle")}
+          </h3>
+          <p className="text-sm text-dark-500">
+            {t(includeOpportunityCost ? "charts.netWorth.description" : "charts.netWorth.directDescription")}
+          </p>
         </div>
 
         <div className="flex items-center mt-4 sm:mt-0">
@@ -340,14 +357,13 @@ export default function NetWorthChart({ className = "" }: NetWorthChartProps) {
         </div>
       </div>
 
-      <div className="h-96">
+      <div className="h-96" key={String(includeOpportunityCost)}>
         <Chart options={chartOptions} series={series} type="area" height="100%" />
       </div>
 
       <div className="mt-4 p-4 bg-gray-50 rounded-lg">
         <p className="text-xs text-dark-600">
-          <strong>{t("charts.netWorth.noteLabel")}</strong>{" "}
-          {showCashOut ? t("charts.netWorth.cashOutNote") : t("charts.netWorth.netWorthNote")}
+          <strong>{t("charts.netWorth.noteLabel")}</strong> {noteText}
         </p>
       </div>
     </div>

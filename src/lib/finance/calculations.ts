@@ -157,7 +157,8 @@ export function calculateBuyScenarioForYear(
   preliminary: PreliminaryCalculations,
   rentCashOutflow?: number,
   previousBuyCalculation?: YearlyBuyCalculation,
-  investmentCapitalGainsTaxRate: number = 0
+  investmentCapitalGainsTaxRate: number = 0,
+  includeOpportunityCost: boolean = true
 ): YearlyBuyCalculation {
   // Current property value with appreciation
   const propertyValue = buyInputs.propertyPrice * Math.pow(1 + buyInputs.homeAppreciationCagr / 100, year);
@@ -193,11 +194,12 @@ export function calculateBuyScenarioForYear(
   }
 
   const adjustedCashOutflow = cashOutflow - taxSavingsFromDeduction;
+  const cumulativeCashOutflow = (previousBuyCalculation?.cumulativeCashOutflow ?? 0) + adjustedCashOutflow;
 
-  // Additional investment portfolio for buy scenario
+  // Additional investment portfolio for buy scenario (only when opportunity cost is enabled)
   let additionalInvestmentPortfolio = 0;
   let additionalInvestmentCostBasis = 0;
-  if (rentCashOutflow !== undefined) {
+  if (includeOpportunityCost && rentCashOutflow !== undefined) {
     const cashFlowDifference = rentCashOutflow - adjustedCashOutflow;
     const additionalInvestmentThisYear = Math.max(0, cashFlowDifference);
 
@@ -217,8 +219,10 @@ export function calculateBuyScenarioForYear(
     additionalInvestmentPortfolio = portfolioValueBeforeGrowth + investmentReturnThisYear;
   }
 
-  // Net asset value calculations
-  const netAssetValueNotCashOut = propertyValue - mortgageBreakdown.remainingBalance + additionalInvestmentPortfolio;
+  // Net asset value (or direct net gain/loss when opportunity cost is disabled)
+  const netAssetValueNotCashOut = includeOpportunityCost
+    ? propertyValue - mortgageBreakdown.remainingBalance + additionalInvestmentPortfolio
+    : propertyValue - mortgageBreakdown.remainingBalance - cumulativeCashOutflow;
 
   // Cash out scenario calculations
   const sellingPrice = propertyValue;
@@ -242,17 +246,21 @@ export function calculateBuyScenarioForYear(
   // Calculate tax on additional investment portfolio if applicable
   let taxOnAdditionalInvestment = 0;
   let additionalInvestmentGains = 0;
-  if (additionalInvestmentPortfolio > 0) {
+  if (includeOpportunityCost && additionalInvestmentPortfolio > 0) {
     additionalInvestmentGains = Math.max(0, additionalInvestmentPortfolio - additionalInvestmentCostBasis);
     taxOnAdditionalInvestment = (additionalInvestmentGains * investmentCapitalGainsTaxRate) / 100;
   }
 
-  const netAssetValueCashOut =
-    proceedsBeforeTaxAndLoanRepayment -
-    mortgageBreakdown.remainingBalance -
-    taxOnPropertyGain +
-    additionalInvestmentPortfolio -
-    taxOnAdditionalInvestment;
+  const netAssetValueCashOut = includeOpportunityCost
+    ? proceedsBeforeTaxAndLoanRepayment -
+      mortgageBreakdown.remainingBalance -
+      taxOnPropertyGain +
+      additionalInvestmentPortfolio -
+      taxOnAdditionalInvestment
+    : proceedsBeforeTaxAndLoanRepayment -
+      mortgageBreakdown.remainingBalance -
+      taxOnPropertyGain -
+      cumulativeCashOutflow;
 
   return {
     year,
@@ -267,6 +275,7 @@ export function calculateBuyScenarioForYear(
     taxSavingsFromDeduction,
     cashOutflow,
     adjustedCashOutflow,
+    cumulativeCashOutflow,
     netAssetValueNotCashOut,
     netAssetValueCashOut,
     capitalGainOnProperty,
@@ -288,13 +297,35 @@ export function calculateRentScenarioForYear(
   rentInputs: RentInputs,
   buyCalculation: YearlyBuyCalculation,
   previousRentCalculation: YearlyRentCalculation | null,
-  preliminary: PreliminaryCalculations
+  preliminary: PreliminaryCalculations,
+  includeOpportunityCost: boolean = true
 ): YearlyRentCalculation {
   // Current rent calculation
   const monthlyRent =
     rentInputs.currentMonthlyRentAmount * Math.pow(1 + rentInputs.rentGrowthRateAnnual / 100, year - 1);
   const annualRentCost = monthlyRent * 12;
   const cashOutflow = annualRentCost;
+  const cumulativeCashOutflow = (previousRentCalculation?.cumulativeCashOutflow ?? 0) + cashOutflow;
+
+  if (!includeOpportunityCost) {
+    return {
+      year,
+      monthlyRent,
+      annualRentCost,
+      cashOutflow,
+      cumulativeCashOutflow,
+      additionalInvestmentThisYear: 0,
+      portfolioValueBeforeGrowth: 0,
+      investmentReturnThisYear: 0,
+      portfolioValueEndOfYear: 0,
+      totalCashInvestedSoFar: 0,
+      netAssetValueNotCashOut: -cumulativeCashOutflow,
+      netAssetValueCashOut: -cumulativeCashOutflow,
+      capitalGainOnInvestment: 0,
+      taxableGainOnInvestment: 0,
+      taxOnInvestmentGain: 0,
+    };
+  }
 
   // Differential cash flow for investment
   // When buy scenario costs more, the difference can be invested (positive)
@@ -333,6 +364,7 @@ export function calculateRentScenarioForYear(
     monthlyRent,
     annualRentCost,
     cashOutflow,
+    cumulativeCashOutflow,
     additionalInvestmentThisYear,
     portfolioValueBeforeGrowth,
     investmentReturnThisYear,
@@ -354,6 +386,7 @@ export function calculateAllScenarios(
   rentInputs: RentInputs,
   appSettings: AppSettings
 ): CalculationResults {
+  const includeOpportunityCost = appSettings.includeOpportunityCost ?? true;
   const preliminary = calculatePreliminaryValues(buyInputs, rentInputs);
   const mortgageSchedule = generateAmortizationSchedule(
     preliminary.mortgage.totalLoanAmount,
@@ -377,8 +410,9 @@ export function calculateAllScenarios(
       mortgageBreakdown,
       preliminary,
       undefined,
-      undefined,
-      rentInputs.longTermCapitalGainsTaxRateInvestment
+      previousBuyCalculation,
+      rentInputs.longTermCapitalGainsTaxRateInvestment,
+      includeOpportunityCost
     );
 
     // Calculate rent scenario based on initial buy calculation
@@ -387,7 +421,8 @@ export function calculateAllScenarios(
       rentInputs,
       initialBuyCalculation,
       previousRentCalculation,
-      preliminary
+      preliminary,
+      includeOpportunityCost
     );
 
     // Second pass: Calculate final buy scenario with rent cash flow considerations
@@ -398,7 +433,8 @@ export function calculateAllScenarios(
       preliminary,
       rentCalculation.cashOutflow,
       previousBuyCalculation,
-      rentInputs.longTermCapitalGainsTaxRateInvestment
+      rentInputs.longTermCapitalGainsTaxRateInvestment,
+      includeOpportunityCost
     );
 
     yearlyResults.push({

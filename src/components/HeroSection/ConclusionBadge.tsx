@@ -7,6 +7,7 @@ export default function ConclusionBadge() {
   const { t, i18n } = useTranslation();
   const { state } = useApp();
   const calculations = useCalculations();
+  const includeOpportunityCost = state.appSettings.includeOpportunityCost;
 
   // Determine which option is better based on actual calculations
   const comparison = calculations.getNetWorthComparison(
@@ -19,6 +20,26 @@ export default function ConclusionBadge() {
   const isBuyBetter = betterOption === "buy";
   const isZh = i18n.language.startsWith("zh");
   const formattedDiff = formatCurrency(difference, i18n.language);
+
+  const zhMetricText = includeOpportunityCost
+    ? `${isBuyBetter ? t("hero.conclusion.buying") : t("hero.conclusion.renting")}相比${
+        isBuyBetter ? t("hero.conclusion.renting") : t("hero.conclusion.buying")
+      }会让你在${state.appSettings.projectionYears}年后的净资产多 ${formattedDiff}`
+    : `${isBuyBetter ? t("hero.conclusion.buying") : t("hero.conclusion.renting")}相比${
+        isBuyBetter ? t("hero.conclusion.renting") : t("hero.conclusion.buying")
+      }在${state.appSettings.projectionYears}年后的${t("hero.conclusion.netGainLabel")} ${formattedDiff}`;
+
+  const enMetricText = includeOpportunityCost
+    ? `${isBuyBetter ? t("hero.conclusion.buying") : t("hero.conclusion.renting")} ${t(
+        "hero.conclusion.winsByLabel"
+      )} ${formattedDiff} ${t("hero.conclusion.overLabel")} ${
+        state.appSettings.projectionYears
+      } ${t("hero.conclusion.yearsLabel")}`
+    : `${isBuyBetter ? t("hero.conclusion.buying") : t("hero.conclusion.renting")} ${t(
+        "hero.conclusion.winsByLabel"
+      )} ${formattedDiff} ${t("hero.conclusion.netGainLabel")} ${t("hero.conclusion.overLabel")} ${
+        state.appSettings.projectionYears
+      } ${t("hero.conclusion.yearsLabel")}`;
 
   return (
     <div
@@ -33,17 +54,7 @@ export default function ConclusionBadge() {
           className={`fas fa-trophy text-sm ${isBuyBetter ? "text-primary-600" : "text-secondary-600"}`}
           aria-hidden="true"
         ></i>
-        <span>
-          {isZh
-            ? `${isBuyBetter ? t("hero.conclusion.buying") : t("hero.conclusion.renting")}相比${
-                isBuyBetter ? t("hero.conclusion.renting") : t("hero.conclusion.buying")
-              }会让你在${state.appSettings.projectionYears}年后的净资产多 ${formattedDiff}`
-            : `${isBuyBetter ? t("hero.conclusion.buying") : t("hero.conclusion.renting")} ${t(
-                "hero.conclusion.winsByLabel"
-              )} ${formattedDiff} ${t("hero.conclusion.overLabel")} ${
-                state.appSettings.projectionYears
-              } ${t("hero.conclusion.yearsLabel")}`}
-        </span>
+        <span>{isZh ? zhMetricText : enMetricText}</span>
       </div>
     </div>
   );

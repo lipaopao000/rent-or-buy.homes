@@ -62,6 +62,7 @@ function createAppState(propertyPrice: number): AppState {
       showCashOut: false,
       showYearlyMode: false,
       selectedCityId: "chengdu-all",
+      includeOpportunityCost: true,
     },
     calculations: [],
     isCalculationValid: true,
@@ -161,6 +162,7 @@ test("repaymentMethod, propertySaleTaxMode, selectedCityId, projectionYears 40, 
   state.rentInputs.selectedInvestmentOption = "GlobalETF";
   state.appSettings.selectedCityId = "beijing";
   state.appSettings.projectionYears = 40;
+  state.appSettings.includeOpportunityCost = false;
 
   setWindowURL(`https://rent-or-buy.homes/?s=${serializeState(state)}`);
   const restored = getStateFromURL();
@@ -169,6 +171,14 @@ test("repaymentMethod, propertySaleTaxMode, selectedCityId, projectionYears 40, 
   assert.equal(restored?.rentInputs?.selectedInvestmentOption, "GlobalETF");
   assert.equal(restored?.appSettings?.selectedCityId, "beijing");
   assert.equal(restored?.appSettings?.projectionYears, 40);
+  assert.equal(restored?.appSettings?.includeOpportunityCost, false);
+});
+
+test("invalid includeOpportunityCost values are stripped during URL deserialization", () => {
+  const state = createAppState(1800000);
+  (state.appSettings as unknown as { includeOpportunityCost: string }).includeOpportunityCost = "false";
+  setWindowURL(`https://rent-or-buy.homes/?s=${serializeState(state)}`);
+  assert.equal(getStateFromURL()?.appSettings?.includeOpportunityCost, undefined);
 });
 
 test("invalid projectionYears values are stripped during URL deserialization", () => {

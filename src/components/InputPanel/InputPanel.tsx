@@ -190,7 +190,7 @@ export default function InputPanel() {
             }`}
           >
             <i className="fas fa-chart-line" aria-hidden="true"></i>
-            <span>{t("inputs.tabs.rent")}</span>
+            <span>{t(state.appSettings.includeOpportunityCost ? "inputs.tabs.rent" : "inputs.tabs.rentOnly")}</span>
           </button>
         </div>
       </div>

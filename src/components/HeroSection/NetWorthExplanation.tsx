@@ -8,6 +8,7 @@ export default function NetWorthExplanation() {
   const { state } = useApp();
   const { buyInputs, rentInputs, appSettings } = state;
   const calculations = useCalculations();
+  const includeOpportunityCost = appSettings.includeOpportunityCost;
 
   // Get the target year result
   const targetResult = calculations.getResultsForYear(appSettings.projectionYears);
@@ -17,13 +18,62 @@ export default function NetWorthExplanation() {
     targetResult?.buy.propertyValue ??
     buyInputs.propertyPrice * Math.pow(1 + buyInputs.homeAppreciationCagr / 100, appSettings.projectionYears);
 
-  // Get net worth values from calculations
+  // Get net worth (or net gain/loss) values from calculations
   const comparison = calculations.getNetWorthComparison(appSettings.projectionYears, state.appSettings.showCashOut);
   const buyNetWorth = comparison.buy;
   const rentNetWorth = comparison.rent;
+  const cumulativeBuySpent = targetResult?.buy.cumulativeCashOutflow ?? 0;
+  const cumulativeRentSpent = targetResult?.rent.cumulativeCashOutflow ?? 0;
   const isZh = i18n.language.startsWith("zh");
 
   const fmt = (amount: number) => formatCurrency(amount, i18n.language);
+
+  if (!includeOpportunityCost) {
+    return (
+      <>
+        <p className="text-xl md:text-2xl leading-snug text-dark-700 mb-3 tracking-tight">
+          {isZh ? (
+            <>
+              如果你今天购买一套价值
+              <span className="font-semibold text-primary-700 tabular-nums">{fmt(buyInputs.propertyPrice)}</span>
+              的房子，{appSettings.projectionYears} 年后市值变为
+              <span className="font-semibold text-primary-700 tabular-nums">{fmt(futureHomeValue)}</span>
+              ，期间累计现金支出{" "}
+              <span className="font-semibold text-dark-900 tabular-nums">{fmt(cumulativeBuySpent)}</span>
+              ，扣除支出与剩余贷款后的净损益为
+              <span className="font-semibold text-primary-700 tabular-nums">{fmt(buyNetWorth)}</span>。
+            </>
+          ) : (
+            <>
+              If you buy a <span className="font-semibold text-primary-700 tabular-nums">{fmt(buyInputs.propertyPrice)}</span>{" "}
+              home today and it reaches{" "}
+              <span className="font-semibold text-primary-700 tabular-nums">{fmt(futureHomeValue)}</span> in{" "}
+              {appSettings.projectionYears} years after spending{" "}
+              <span className="font-semibold text-dark-900 tabular-nums">{fmt(cumulativeBuySpent)}</span>, your net gain/loss
+              is <span className="font-semibold text-primary-700 tabular-nums">{fmt(buyNetWorth)}</span>.
+            </>
+          )}
+        </p>
+
+        <p className="text-xl md:text-2xl leading-snug text-dark-700 mb-6 tracking-tight">
+          {isZh ? (
+            <>
+              如果你以每月 {fmt(rentInputs.currentMonthlyRentAmount)} 起租房（不计算差额投资机会成本），{appSettings.projectionYears} 年累计房租支出{" "}
+              <span className="font-semibold text-secondary-700 tabular-nums">{fmt(cumulativeRentSpent)}</span>
+              ，净损益为
+              <span className="font-semibold text-secondary-700 tabular-nums">{fmt(rentNetWorth)}</span>。
+            </>
+          ) : (
+            <>
+              If you rent starting at {fmt(rentInputs.currentMonthlyRentAmount)}/mo without opportunity-cost investing, your{" "}
+              {appSettings.projectionYears}-year net gain/loss is{" "}
+              <span className="font-semibold text-secondary-700 tabular-nums">{fmt(rentNetWorth)}</span>.
+            </>
+          )}
+        </p>
+      </>
+    );
+  }
 
   return (
     <>

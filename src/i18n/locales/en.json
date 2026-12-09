@@ -21,7 +21,8 @@
       "renting": "Renting",
       "winsByLabel": "wins by",
       "overLabel": "in",
-      "yearsLabel": "years"
+      "yearsLabel": "years",
+      "netGainLabel": "in net gain/loss"
     },
     "timeHorizon": {
       "label": "Projection horizon:",
@@ -32,6 +33,10 @@
         "30": "30 years",
         "40": "40 years"
       }
+    },
+    "opportunityCost": {
+      "label": "Include Opportunity Cost",
+      "tooltip": "ON (default): assumes whichever option spends less each year invests the savings so total cash spent is equal. OFF: removes virtual investment portfolios and directly compares (Home Equity − Cumulative Buy Outflow) vs (−Cumulative Rent Paid)."
     },
     "explanation": {
       "buyPrefix": "If you buy a",
@@ -48,6 +53,7 @@
       "currentRent": "Current rent:",
       "downPayment": "Down payment:",
       "investmentReturns": "Investment returns:",
+      "opportunityCostOff": "Off (Direct Cost)",
       "homeAppreciation": "Home appreciation:",
       "rentIncrease": "Rent increase:",
       "perYear": "/yr",
@@ -56,7 +62,9 @@
     "netWorth": {
       "buyTitle": "Buy a Home",
       "rentTitle": "Rent + Invest",
+      "rentOnlyTitle": "Rent Only",
       "netWorthIn": "Net Worth in",
+      "netGainIn": "Net Gain/Loss in",
       "years": "Years",
       "buyExplanation": {
         "youOwn": "You own a",
@@ -65,9 +73,16 @@
         "alsoInvested": "You have also invested",
         "nowWorth": "and now it's worth"
       },
+      "buyDirectExplanation": {
+        "cumulativeSpent": "Cumulative cash spent on buying"
+      },
       "rentExplanation": {
         "youInvested": "You have invested",
         "nowWorth": "and now it's worth"
+      },
+      "rentDirectExplanation": {
+        "cumulativeSpent": "Cumulative rent paid",
+        "noInvestment": "(without differential investment returns)"
       },
       "ahead": "Ahead"
     },
@@ -145,7 +160,8 @@
     "cityPresetsDescription": "Presets reflect 2025–2026 secondary-market averages for ~100㎡ residential apartments across Chengdu (citywide + 7 core districts) and major Chinese cities. Historical references do NOT predict future market returns.",
     "tabs": {
       "buy": "Buy",
-      "rent": "Rent & Invest"
+      "rent": "Rent & Invest",
+      "rentOnly": "Rent"
     },
     "buy": {
       "homePrice": "Home Price",
@@ -200,6 +216,8 @@
       "investmentOptionDesc": "Reference annualized return presets for RMB investors (illustrative only; choose Custom or type directly above to adjust).",
       "capitalGainsTax": "Investment Gains Tax (0% for A-shares/funds)",
       "capitalGainsTaxTip": "Capital gains on A-share equities and public funds are currently tax-exempt for individual investors in China (0% default).",
+      "opportunityCostDisabledNotice": "Opportunity cost is currently OFF. Investment return and tax inputs below only apply when re-enabled.",
+      "enableOpportunityCost": "Enable Opportunity Cost",
       "switchToBuy": "Switch to Buy"
     },
     "status": {
@@ -216,17 +234,23 @@
   "charts": {
     "netWorth": {
       "title": "Net Worth Projection",
+      "directTitle": "Net Gain/Loss Projection",
       "description": "Compare long-term financial outcomes over time",
+      "directDescription": "Direct comparison without virtual investment returns: (Home Equity − Cumulative Buy Outflow) vs (−Cumulative Rent Paid)",
       "cashOut": "Cash Out",
       "years": "Years",
       "netWorthLabel": "Net Worth (¥)",
+      "netGainLabel": "Net Gain/Loss (¥)",
       "buySeriesName": "Buy a Home",
       "rentSeriesName": "Rent + Invest",
+      "rentOnlySeriesName": "Rent Only",
       "yearPrefix": "Year ",
       "yearSuffix": "",
       "noteLabel": "Note:",
       "cashOutNote": "Cash-out scenario deducts selling agency fees, property sale tax, and investment gains tax if liquidated today.",
-      "netWorthNote": "Net worth scenario shows total asset value minus remaining loan without deducting selling costs or taxes."
+      "netWorthNote": "Net worth scenario shows total asset value minus remaining loan without deducting selling costs or taxes.",
+      "directCashOutNote": "Direct cash-flow + cash-out mode compares (Net Sale Proceeds − Cumulative Buy Cash Outflow) vs (−Cumulative Rent Paid) with zero virtual investments.",
+      "directNetWorthNote": "Direct cash-flow mode compares (Home Equity − Cumulative Buy Cash Outflow) vs (−Cumulative Rent Paid) with zero virtual investments."
     },
     "cashFlow": {
       "title": "Cash Outflow Comparison",
@@ -252,7 +276,9 @@
       "totalRent": "Total Rent Scenario",
       "explanationTitle": "How to read this chart:",
       "annualExplanation": "Each bar shows your yearly cash spending. When one option costs more, we treat the difference as extra investment in the other option so total cash spent is identical.",
-      "cumulativeExplanation": "Each bar shows your cumulative cash spending. Each year, the cheaper option invests the difference so total cash spent remains identical."
+      "cumulativeExplanation": "Each bar shows your cumulative cash spending. Each year, the cheaper option invests the difference so total cash spent remains identical.",
+      "directAnnualExplanation": "Direct cash-flow mode shows actual annual cash outflows for buying and renting without virtual differential investments.",
+      "directCumulativeExplanation": "Direct cash-flow mode shows cumulative actual cash outflows for buying and renting without virtual differential investments."
     }
   },
   "footer": {

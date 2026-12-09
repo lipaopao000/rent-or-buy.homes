@@ -21,7 +21,8 @@
       "renting": "租房",
       "winsByLabel": "领先",
       "overLabel": "在",
-      "yearsLabel": "年后"
+      "yearsLabel": "年后",
+      "netGainLabel": "净损益多"
     },
     "timeHorizon": {
       "label": "预测周期：",
@@ -32,6 +33,10 @@
         "30": "30年",
         "40": "40年"
       }
+    },
+    "opportunityCost": {
+      "label": "计算投资机会成本",
+      "tooltip": "开启（默认）：假设支出较低的一方把每年省下的钱投入理财/指数复利，确保总现金投入相同。关闭：不计入任何虚拟投资账户，直接对比「期末房产净值 − 累计买房总支出」与「−累计总房租」。"
     },
     "explanation": {
       "buyPrefix": "如果你今天购买一套",
@@ -48,6 +53,7 @@
       "currentRent": "当前月租：",
       "downPayment": "首付比例：",
       "investmentReturns": "年化投资回报：",
+      "opportunityCostOff": "未计入（纯收支模式）",
       "homeAppreciation": "年房价涨幅：",
       "rentIncrease": "年租金涨幅：",
       "perYear": "/年",
@@ -56,7 +62,9 @@
     "netWorth": {
       "buyTitle": "买房",
       "rentTitle": "租房 + 投资",
+      "rentOnlyTitle": "纯租房",
       "netWorthIn": "净资产（",
+      "netGainIn": "净损益（",
       "years": "年后）",
       "buyExplanation": {
         "youOwn": "你有一套市值",
@@ -65,9 +73,16 @@
         "alsoInvested": "你还累计投资了",
         "nowWorth": "，当前市值"
       },
+      "buyDirectExplanation": {
+        "cumulativeSpent": "累计买房现金支出"
+      },
       "rentExplanation": {
         "youInvested": "你累计投资了",
         "nowWorth": "，当前市值"
+      },
+      "rentDirectExplanation": {
+        "cumulativeSpent": "累计支付房租",
+        "noInvestment": "（不计算差额投资收益）"
       },
       "ahead": "领先"
     },
@@ -145,7 +160,8 @@
     "cityPresetsDescription": "预设基于 2025–2026 年中国主要城市及成都各主城区约 100㎡ 普通住宅二手房成交均价与租金水平估算（含成都全市均值及高新、锦江、天府新区、武侯、青羊、成华、金牛 7 大板块）。历史数据仅供参考，不构成对未来房价或租金走势的预测。",
     "tabs": {
       "buy": "买房",
-      "rent": "租房 + 投资"
+      "rent": "租房 + 投资",
+      "rentOnly": "租房"
     },
     "buy": {
       "homePrice": "房屋总价",
@@ -200,6 +216,8 @@
       "investmentOptionDesc": "以下为常见人民币资产长期年化收益参考区间（非收益承诺，可点击上方输入框或选择「自定义」自由调整）。",
       "capitalGainsTax": "投资收益税率（A股/公募通常 0%）",
       "capitalGainsTaxTip": "中国个人投资者买卖 A 股股票、场内 ETF 及公募基金价差收益暂免征收个人所得税（默认 0%）；如投资海外或特定产品涉及所得税，可按需选择。",
+      "opportunityCostDisabledNotice": "当前已关闭「计算投资机会成本」，下方的投资回报与投资税率仅在重新开启后生效。",
+      "enableOpportunityCost": "开启机会成本",
       "switchToBuy": "切换到买房"
     },
     "status": {
@@ -216,17 +234,23 @@
   "charts": {
     "netWorth": {
       "title": "净资产预测对比",
+      "directTitle": "纯收支净损益对比",
       "description": "对比买房与租房方案下净资产随时间的长期变化",
+      "directDescription": "不计算任何虚拟投资收益，直接对比期末房产净值扣除累计支出 vs 累计房租支出",
       "cashOut": "现金套现视角",
       "years": "年份",
       "netWorthLabel": "净资产 (¥)",
+      "netGainLabel": "净损益 (¥)",
       "buySeriesName": "买房",
       "rentSeriesName": "租房 + 投资",
+      "rentOnlySeriesName": "纯租房",
       "yearPrefix": "第 ",
       "yearSuffix": " 年",
       "noteLabel": "说明：",
       "cashOutNote": "「现金套现视角」已扣除假设当下卖出房产时的卖方中介费、房产出售个税及投资收益税。",
-      "netWorthNote": "当前展示账面净资产（房产市值减剩余贷款 + 投资市值），暂未扣除卖出交易成本与税费。"
+      "netWorthNote": "当前展示账面净资产（房产市值减剩余贷款 + 投资市值），暂未扣除卖出交易成本与税费。",
+      "directCashOutNote": "「纯收支 + 现金套现」按（假设卖出到手净款 − 累计买房总支出）对比（−累计总房租），未计算任何差额投资复利。",
+      "directNetWorthNote": "「纯收支模式」按（房产市值 − 剩余贷款 − 累计买房总支出）对比（−累计总房租），不计入虚拟投资账户。"
     },
     "cashFlow": {
       "title": "现金支出对比",
@@ -252,7 +276,9 @@
       "totalRent": "租房路径总投入",
       "explanationTitle": "图表说明：",
       "annualExplanation": "柱状图展示每年的现金去向。当一种方案支出更高时，省下资金的一方会将差额自动投入理财/指数投资，从而保证两条路径每年投入的现金总额完全相同。",
-      "cumulativeExplanation": "柱状图展示累计现金去向。每一年中支出较低的一方会将省下的差额计入投资本金，确保两条路径的累计现金投入始终一致。"
+      "cumulativeExplanation": "柱状图展示累计现金去向。每一年中支出较低的一方会将省下的差额计入投资本金，确保两条路径的累计现金投入始终一致。",
+      "directAnnualExplanation": "当前处于纯收支模式，仅展示每年实际发生的买房现金支出与租房现金支出，不计入差额投资。",
+      "directCumulativeExplanation": "当前处于纯收支模式，仅展示截至每年的累计买房实际现金支出与累计房租支出，不计入差额投资。"
     }
   },
   "footer": {

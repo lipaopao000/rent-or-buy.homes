@@ -16,8 +16,9 @@ interface RentInputsProps {
 
 export default function RentInputs({ onSwitchToBuy }: RentInputsProps) {
   const { t, i18n } = useTranslation();
-  const { state, updateRentInput } = useApp();
+  const { state, dispatch, updateRentInput } = useApp();
   const { rentInputs, buyInputs } = state;
+  const includeOpportunityCost = state.appSettings.includeOpportunityCost;
   const isZh = i18n.language.startsWith("zh");
 
   const validationConfig: InputValidationConfig<RentInputsType> = {
@@ -186,8 +187,21 @@ export default function RentInputs({ onSwitchToBuy }: RentInputsProps) {
         </div>
       </div>
 
+      {!includeOpportunityCost && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 flex items-center justify-between gap-2">
+          <span className="leading-relaxed">{t("inputs.rent.opportunityCostDisabledNotice")}</span>
+          <button
+            type="button"
+            onClick={() => dispatch({ type: "TOGGLE_OPPORTUNITY_COST" })}
+            className="px-2.5 py-1 rounded-md bg-amber-600 text-white font-medium hover:bg-amber-700 whitespace-nowrap flex-shrink-0"
+          >
+            {t("inputs.rent.enableOpportunityCost")}
+          </button>
+        </div>
+      )}
+
       {/* Investment Options */}
-      <div>
+      <div className={!includeOpportunityCost ? "opacity-50" : ""}>
         <div className="flex justify-between items-center mb-3">
           <label className="text-sm font-medium text-dark-700 flex items-center">
             {t("inputs.rent.investmentReturn")}
@@ -291,7 +305,7 @@ export default function RentInputs({ onSwitchToBuy }: RentInputsProps) {
       </div>
 
       {/* Capital Gains Tax Rate */}
-      <div>
+      <div className={!includeOpportunityCost ? "opacity-50" : ""}>
         <div className="flex justify-between mb-3">
           <label className="text-sm font-medium text-dark-700 flex items-center">
             {t("inputs.rent.capitalGainsTax")}

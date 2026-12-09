@@ -45,6 +45,7 @@ const appSettings: AppSettings = {
   showCashOut: false,
   showYearlyMode: false,
   selectedCityId: DEFAULT_CITY_ID,
+  includeOpportunityCost: true,
 };
 
 test("Chengdu default baseline computes valid RMB projections", () => {
@@ -276,4 +277,77 @@ test("40-year projection covers post-mortgage years 31-40 cleanly", () => {
   assert.ok(
     results.yearlyResults[39].rent.netAssetValueNotCashOut > results.yearlyResults[29].rent.netAssetValueNotCashOut
   );
+});
+
+test("includeOpportunityCost=false matches 0%-return equal-cash-flow net difference across all 40 years", () => {
+  for (const downPaymentPercentage of [20, 100]) {
+    const testBuy: BuyInputs = { ...chengduBuyInputs, downPaymentPercentage };
+    const zeroReturnRent: RentInputs = {
+      ...chengduRentInputs,
+      selectedInvestmentOption: "Custom",
+      customInvestmentReturn: 0,
+      longTermCapitalGainsTaxRateInvestment: 0,
+    };
+
+    const directResults = calculateAllScenarios(testBuy, chengduRentInputs, {
+      ...appSettings,
+      projectionYears: 40,
+      includeOpportunityCost: false,
+    });
+    const zeroReturnOppResults = calculateAllScenarios(testBuy, zeroReturnRent, {
+      ...appSettings,
+      projectionYears: 40,
+      includeOpportunityCost: true,
+    });
+
+    for (let i = 0; i < 40; i++) {
+      const directYear = directResults.yearlyResults[i];
+      const zeroOppYear = zeroReturnOppResults.yearlyResults[i];
+
+      assertClose(
+        directYear.buy.netAssetValueNotCashOut - directYear.rent.netAssetValueNotCashOut,
+        zeroOppYear.buy.netAssetValueNotCashOut - zeroOppYear.rent.netAssetValueNotCashOut,
+        1e-4
+      );
+      assertClose(
+        directYear.buy.netAssetValueCashOut - directYear.rent.netAssetValueCashOut,
+        zeroOppYear.buy.netAssetValueCashOut - zeroOppYear.rent.netAssetValueCashOut,
+        1e-4
+      );
+    }
+  }
+});
+
+test("100% down payment with includeOpportunityCost=false creates zero virtual investment regardless of return rate", () => {
+  const fullCashBuy: BuyInputs = {
+    ...chengduBuyInputs,
+    propertyPrice: 1500000,
+    downPaymentPercentage: 100,
+    homeAppreciationCagr: 0,
+  };
+
+  const csiResults = calculateAllScenarios(fullCashBuy, chengduRentInputs, {
+    ...appSettings,
+    projectionYears: 30,
+    includeOpportunityCost: false,
+  });
+  const globalResults = calculateAllScenarios(
+    fullCashBuy,
+    { ...chengduRentInputs, selectedInvestmentOption: "GlobalETF" },
+    {
+      ...appSettings,
+      projectionYears: 30,
+      includeOpportunityCost: false,
+    }
+  );
+
+  const year30 = csiResults.yearlyResults[29];
+  assertClose(year30.buy.additionalInvestmentPortfolio, 0);
+  assertClose(year30.buy.additionalInvestmentCostBasis, 0);
+  assertClose(year30.rent.portfolioValueEndOfYear, 0);
+  assertClose(year30.rent.totalCashInvestedSoFar, 0);
+  assertClose(year30.buy.netAssetValueNotCashOut, 1500000 - year30.buy.cumulativeCashOutflow);
+  assertClose(year30.rent.netAssetValueNotCashOut, -year30.rent.cumulativeCashOutflow);
+  assertClose(year30.buy.netAssetValueNotCashOut, globalResults.yearlyResults[29].buy.netAssetValueNotCashOut);
+  assertClose(year30.rent.netAssetValueNotCashOut, globalResults.yearlyResults[29].rent.netAssetValueNotCashOut);
 });

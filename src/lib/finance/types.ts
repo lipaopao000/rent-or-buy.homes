@@ -30,6 +30,7 @@ export interface YearlyBuyCalculation {
   taxSavingsFromDeduction: number;
   cashOutflow: number;
   adjustedCashOutflow: number;
+  cumulativeCashOutflow: number;
   netAssetValueNotCashOut: number;
   netAssetValueCashOut: number;
   capitalGainOnProperty: number;
@@ -47,6 +48,7 @@ export interface YearlyRentCalculation {
   monthlyRent: number;
   annualRentCost: number;
   cashOutflow: number;
+  cumulativeCashOutflow: number;
   additionalInvestmentThisYear: number;
   portfolioValueBeforeGrowth: number;
   investmentReturnThisYear: number;

@@ -65,6 +65,7 @@ export interface AppSettings {
   showCashOut: boolean;
   showYearlyMode: boolean;
   selectedCityId: string | null;
+  includeOpportunityCost: boolean;
 }
 
 // Complete app state
@@ -84,6 +85,7 @@ export type AppAction =
   | { type: "UPDATE_APP_SETTING"; field: keyof AppSettings; value: AppSettings[keyof AppSettings] }
   | { type: "SET_PROJECTION_YEARS"; years: number }
   | { type: "TOGGLE_CASH_OUT_MODE" }
+  | { type: "TOGGLE_OPPORTUNITY_COST" }
   | { type: "TOGGLE_YEARLY_MODE" }
   | { type: "RECALCULATE" }
   | { type: "DISMISS_LEGACY_LINK_NOTICE" }
@@ -141,6 +143,7 @@ const defaultAppSettings: AppSettings = {
   showCashOut: false,
   showYearlyMode: false,
   selectedCityId: DEFAULT_CITY_ID,
+  includeOpportunityCost: true,
 };
 
 const initialState: AppState = {
@@ -247,6 +250,16 @@ function appReducer(state: AppState, action: AppAction): AppState {
           ...state.appSettings,
           showCashOut: !state.appSettings.showCashOut,
         },
+      };
+
+    case "TOGGLE_OPPORTUNITY_COST":
+      return {
+        ...state,
+        appSettings: {
+          ...state.appSettings,
+          includeOpportunityCost: !state.appSettings.includeOpportunityCost,
+        },
+        isCalculationValid: false,
       };
 
     case "TOGGLE_YEARLY_MODE":
